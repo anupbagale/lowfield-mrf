@@ -1,0 +1,90 @@
+# Method
+
+This page explains what `lfmrf` computes and every assumption behind the study in `study/`.
+
+## 1. Sequence
+
+Inversion-prepared **MRF-FISP**: an ideal inversion, a delay TI = 10 ms, then N RF pulses with flip angles α₁…α_N, TR = 10 ms and TE = 3 ms. After each echo, an unbalanced gradient dephases the magnetization by one full cycle across the voxel. That makes the signal insensitive to intravoxel B0 offsets, which is useful on permanent magnets.
+
+In a **segmented** acquisition the train is repeated once per k-space line, with a recovery delay T_rec after each train. Every time point then becomes a fully sampled Cartesian image. Low-field MRF is commonly acquired this way.
+
+## 2. Extended phase graphs (EPG)
+
+The magnetization of a voxel is written as Fourier coefficients over the dephasing cycle: transverse states F⁺ₖ, F⁻ₖ and longitudinal states Zₖ. One TR is three linear operations:
+
+| Operation | Physics | Effect |
+|---|---|---|
+| RF | rotation by α about x | mixes F⁺ₖ, F⁻ₖ, Zₖ within each k (Weigel 2015, Eq. 15) |
+| relaxation | over time t | F × e^(−t/T2); Z × e^(−t/T1); Z₀ regrows toward M0 |
+| gradient | one dephasing cycle | F⁺ₖ → F⁺ₖ₊₁, F⁻ₖ → F⁻ₖ₋₁, F⁺₀ ← conj(F⁻₁) |
+
+The measured echo is F⁺₀ at TE. `lfmrf.epg_fisp` keeps 60 states. Against a full-state reference the truncation error is below 1e-6 for brain tissue, and the full-state EPG matches a 720-isochromat Bloch simulation to 1e-12 (`tests/test_physics.py`). Trains and tissues are batched, so a dictionary of tens of thousands of entries is one call.
+
+### Periodic steady state
+
+For segmented acquisitions, the magnetization before each inversion settles to a value m that repeats every segment. The EPG is affine in m, so with two simulations (m = 1 and m = 0) giving signals s₁, s₀ and final longitudinal magnetizations z₁, z₀:
+
+```
+z(m) = z₀ + m (z₁ − z₀),     m = 1 − (1 − z(m)) e^(−T_rec/T1)
+⇒ m = (1 − E + E z₀) / (1 − E (z₁ − z₀)),  E = e^(−T_rec/T1)
+signal = s₀ + m (s₁ − s₀)
+```
+
+This assumes residual transverse magnetization is spoiled before the next inversion. `lfmrf.epg_periodic` implements it, and it matches brute-force repetition to 1e-12.
+
+## 3. Cramér–Rao bound
+
+With complex Gaussian noise of standard deviation σ per real/imaginary component, the Fisher information of the parameters θ is
+
+```
+F = Re(Jᴴ J) / σ²,      Var(θ̂ᵢ) ≥ [F⁻¹]ᵢᵢ
+```
+
+where J is the Jacobian of the N signal samples with respect to θ = (T1, T2, |M0|, phase of M0[, B1]). Including M0 magnitude and phase as unknowns matters, because in practice neither is known. `lfmrf.crb` builds J by central finite differences (relative step 1e-4), batched with the base simulation. It agrees with a PyTorch `jacfwd` Jacobian to 1e-6 relative and stays differentiable with respect to the flip angles.
+
+**Cost.** The sum over white and gray matter of the relative variances (σ_T1/T1)² + (σ_T2/T2)², at σ = 1. Because averaging reduces variance as 1/time, **variance × scan time** is a fair efficiency measure across train lengths. The ratio of two costs is the extra scan time one design needs to match the other's precision. Since the CRB scales linearly with σ, **the optimal design does not depend on SNR**, only absolute precision does.
+
+## 4. Optimization
+
+A train is parametrized by K = max(8, N/10) control points, linearly interpolated to N values and mapped to [0, α_max] by a sigmoid. That keeps trains smooth and the problem small (Scope Crafts et al. 2022 use a similar low-dimensional idea). An optional RF-power cap scales the train so its RMS flip angle stays at or below a limit. This is a simple stand-in for SAR, which grows roughly with B0². Adam (learning rate 0.08, cosine decay, 400 iterations) runs from several random starts, and the best start is kept. The final losses of different starts typically differ by 2–5%, so differences smaller than that between designs are not meaningful.
+
+`optimize_periodic` adds log(T_rec) as a parameter and minimizes (cost × segment duration) in the periodic steady state.
+
+## 5. Tissue values
+
+| Field | WM T1/T2 (ms) | GM T1/T2 (ms) | Source |
+|---|---|---|---|
+| 50 mT | 275 / 102 | 327 / 102 | O'Reilly & Webb, MRM 2022 (in vivo) |
+| 0.1 T | 334 / 89 | 401 / 94 | power-law interpolation (assumption) |
+| 0.55 T | 539 / 64 | 660 / 76 | Campbell-Washburn et al., ISMRM 2020 (in vivo MRF) |
+| 1.5 T | 884 / 72 | 1124 / 95 | Stanisz et al., MRM 2005 (in vitro) |
+| 3 T | 1084 / 69 | 1820 / 99 | Stanisz et al., MRM 2005 (in vitro) |
+
+CSF: T1/T2 = 3695/1584 ms (50 mT), used at all fields.
+
+## 6. Validation
+
+- **Monte Carlo:** 1000 noise realizations matched to a 1% grid dictionary; the spread agrees with the CRB within 6%.
+- **Digital phantom:** a procedural 2D brain (CSF, sulcated cortex, WM, ventricles, deep gray nuclei; PD 1.0 / 0.80 / 0.69) simulated voxel-wise with noise and matched to a full-range dictionary (T1 100–5000 ms, T2 20–2500 ms, 1.5% steps).
+- **B1 errors:** signals simulated with ±10% flip-angle error and matched to a dictionary that assumes none. This gives bias up to 7% in T1 and 12% in T2 for all trains tested, so B1 should be mapped or added to the dictionary.
+
+## 7. Pulseq protocol
+
+Segmented 2D Cartesian MRF-FISP: block inversion (1 ms) and spoiler, TI, then per TR a sinc excitation (1.6 ms, time-bandwidth 4, 8 mm slice), phase-encode prephaser, readout (80 samples, 3.2 ms), and an unrewound readout-direction spoiler (2 cycles per voxel) with the phase encoding rewound. Hardware limits: 15 mT/m, 20 T/m/s, B0 = 50 mT, giving a minimum TE of 4.13 ms and a minimum TR of 8.9 ms. The study's protocol (`study/results/lowfield_mrf_50mT.seq`) uses N = 100, TR 10 ms, a recovery of 0.78 s and 80 phase-encoding lines, for 2.4 min per slice.
+
+## 8. Limitations
+
+Single-voxel model; ideal slice profile and inversion pulse; no B0 or undersampling effects; matched-SNR comparisons across fields; interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
+
+## References
+
+- Ma D, et al. Magnetic resonance fingerprinting. *Nature* 2013;495:187–192.
+- Jiang Y, et al. MR fingerprinting using fast imaging with steady state precession (FISP) with spiral readout. *Magn Reson Med* 2015;74:1621–1631.
+- Weigel M. Extended phase graphs: dephasing, RF pulses, and echoes – pure and simple. *J Magn Reson Imaging* 2015;41:266–295.
+- Zhao B, et al. Optimal experiment design for magnetic resonance fingerprinting: Cramér–Rao bound meets spin dynamics. *IEEE Trans Med Imaging* 2019;38:844–861.
+- Lee PK, et al. Flexible and efficient optimization of quantitative sequences using automatic differentiation of Bloch simulations. *Magn Reson Med* 2019;82:1438–1451.
+- Scope Crafts E, et al. An efficient approach to optimal experimental design for magnetic resonance fingerprinting with B-splines. *Magn Reson Med* 2022.
+- O'Reilly T, Webb AG. In vivo T1 and T2 relaxation time maps of brain tissue, skeletal muscle, and lipid measured in healthy volunteers at 50 mT. *Magn Reson Med* 2022;87:884–895.
+- Campbell-Washburn AE, et al. Feasibility of MR fingerprinting using a high-performance 0.55T MRI system. *ISMRM* 2020, abstract 0868.
+- Stanisz GJ, et al. T1, T2 relaxation and magnetization transfer in tissue at 3T. *Magn Reson Med* 2005;54:507–512.
+- Layton KJ, et al. Pulseq: a rapid and hardware-independent pulse sequence prototyping framework. *Magn Reson Med* 2017;77:1544–1552.
