@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "lowfield-mrf: MR fingerprinting sequence design for low-field MRI"
+version: 0.1.0
+date-released: 2026-11-22
+license: MIT
+repository-code: "https://github.com/anupbagale/lowfield-mrf"
+authors:
+  - family-names: "Bagale"
+    given-names: "Anup"
+    affiliation: "Independent researcher, Kathmandu, Nepal"
+keywords:
+  - MRI
+  - MR fingerprinting
+  - low-field MRI
+  - pulse sequence design
+  - Pulseq

@@ -1,0 +1,148 @@
+# lowfield-mrf
+
+[![tests](https://github.com/anupbagale/lowfield-mrf/actions/workflows/tests.yml/badge.svg)](https://github.com/anupbagale/lowfield-mrf/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/01_mrf_foundations.ipynb)
+
+**Design MR fingerprinting sequences for low-field MRI.** `lfmrf` is a small, tested PyTorch toolkit to simulate, optimize and export MR fingerprinting (MRF) sequences for portable 50–100 mT scanners, together with a full study of how the optimal design changes between 50 mT and 3 T.
+
+Low-field MRI is cheap, portable and could bring MRI to places that have none. Most MRF sequences, however, were designed for 1.5–3 T hospital scanners. At low field, T1 is much shorter, RF heating (SAR) is negligible, and SNR is low, so the best sequence looks different. This repository lets you design one in a few lines and send the result to a scanner as a [Pulseq](https://pulseq.github.io/) file.
+
+<p align="center"><img src="docs/figures/fig_segmented.png" width="820" alt="Segmented MRF efficiency per field strength"></p>
+
+*At matched SNR, segmented MRF at 3 T needs 4.4× the scan time of 50 mT for the same T1/T2 precision. Short T1 speeds up both encoding and recovery (see [Results](#results)).*
+
+## Features
+
+- **Fast, batched EPG simulator** of inversion-prepared MRF-FISP: many trains × many tissues in one call, differentiable in PyTorch. Validated against a brute-force Bloch simulation to 1e-12.
+- **Segmented acquisitions:** the exact periodic steady state of trains repeated with a recovery delay, the way low-field scanners acquire Cartesian MRF.
+- **Cramér–Rao bound (CRB)** of T1/T2 with complex M0 (and optionally B1) as unknowns, differentiable with respect to the flip angles.
+- **Optimizers** for single-shot trains and for joint flip-angle + recovery design, with flip-angle and SAR (RMS) constraints.
+- **Dictionary matching** and a **digital brain phantom** to check designs end to end.
+- **Pulseq export** of a segmented 2D Cartesian MRF-FISP sequence, with realistic low-field hardware limits.
+- **Command-line tool:** `lfmrf design --field 0.05 --n 100 --pulseq`.
+- **Built-in tissue values** at 50 mT, 0.1 T, 0.55 T, 1.5 T and 3 T, with sources.
+
+## Installation
+
+```bash
+git clone https://github.com/anupbagale/lowfield-mrf
+cd lowfield-mrf
+pip install -e ".[pulseq]"        # or ".[dev]" for tests and notebooks
+```
+
+Requires Python ≥ 3.9, NumPy and PyTorch (CPU is enough). Pulseq export needs `pypulseq`.
+
+## Quick start
+
+```python
+import torch
+import lfmrf as lf
+
+# Optimize a 100-pulse MRF train for white/gray matter at 50 mT
+flips, info = lf.optimize(B0=0.05, N=100)
+
+# Predicted precision (relative std of T1 and T2 at a per-sample noise of 2% of M0)
+T1, T2 = lf.field_tissues(0.05)
+print(lf.crb(flips[None], T1, T2, sigma=0.02))
+
+# Compare with a generic sinusoidal train of the same length
+print(lf.crb(lf.sinusoidal_schedule(100), T1, T2, sigma=0.02))
+
+# Export a scanner-ready Pulseq file (80 x 80, 15 mT/m, 20 T/m/s)
+from lfmrf.pulseq import build_mrf_seq
+seq, timing = build_mrf_seq(flips.numpy(), B0=0.05, Trec=0.8)
+seq.write("lowfield_mrf.seq")
+```
+
+From the command line:
+
+```bash
+lfmrf tissues                                                 # built-in relaxation times and sources
+lfmrf design --field 0.05 --n 100 --segmented --pulseq --out my_protocol
+lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom_tissues
+```
+
+`design` writes `<out>_flips.txt`, `<out>.json` (settings and predicted precision) and, with `--pulseq`, `<out>.seq`.
+
+## Notebooks
+
+| Notebook | What you learn | Colab |
+|---|---|---|
+| [01 Foundations](notebooks/01_mrf_foundations.ipynb) | EPG from scratch, checking it against Bloch, dictionary matching, the CRB, a first optimization | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/01_mrf_foundations.ipynb) |
+| [02 Cross-field study](notebooks/02_cross_field_design_study.ipynb) | Optimal trains from 50 mT to 3 T, efficiency, transfer between fields, SAR, segmented acquisitions | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/02_cross_field_design_study.ipynb) |
+| [03 Validation at 50 mT](notebooks/03_validation_50mT.ipynb) | Monte Carlo vs CRB, phantom T1/T2 maps, B1-error bias | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/03_validation_50mT.ipynb) |
+| [04 Pulseq protocol](notebooks/04_pulseq_protocol.ipynb) | Build, check and plot a 50 mT sequence | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/04_pulseq_protocol.ipynb) |
+
+## Results
+
+All results come from `study/` and are reproduced by notebook 02. They are compared at matched per-sample SNR and equal scan time. Optimal designs don't depend on SNR because the CRB scales linearly with noise.
+
+| Finding | Number |
+|---|---|
+| Scan time needed at 3 T relative to 50 mT for equal T1/T2 precision, single-shot / segmented | 2.3× / 4.4× |
+| Extra scan time of a generic sinusoidal train at 50 mT vs at 3 T (N = 200) | 4.1× vs 1.8× |
+| Extra scan time when a 3 T-optimized train is used at 50 mT | 1.14–1.48× |
+| Scan time saved by allowing flips up to 180° at 50 mT vs at 3 T | 24% vs 7% |
+| Best segmented design at 50 mT | 2 s train + 0.5–1 s recovery |
+| Dictionary matching vs CRB-predicted precision | within 6% |
+| Phantom T2 variation at 50 mT, same scan time: 50 mT design / 3 T design / sinusoidal | 4.5–5.0% / 5.4–6.4% / 14–16% |
+
+<p align="center">
+<img src="docs/figures/fig_schedules.png" width="420" alt="Optimized trains per field">
+<img src="docs/figures/fig_transfer_N100.png" width="360" alt="Transfer penalty matrix">
+</p>
+<p align="center"><img src="docs/figures/fig_phantom_N100.png" width="820" alt="Digital phantom maps at 50 mT"></p>
+
+The method and every assumption are described in [docs/method.md](docs/method.md).
+
+## Validation
+
+`pytest` (also run on every push by GitHub Actions) checks that:
+
+- the EPG simulator matches a 720-isochromat Bloch simulation (to 1e-12) and that state truncation stays below 1e-6;
+- batched and one-by-one simulations agree;
+- the closed-form periodic steady state matches brute-force repetition;
+- the finite-difference CRB matches one computed by automatic differentiation;
+- noise-free dictionary matching recovers the true parameters, and phantom maps are close to truth;
+- the optimizer beats a constant train, the SAR cap holds, the Pulseq export passes PyPulseq's timing check, and the CLI runs.
+
+## Reproducing the study
+
+```bash
+pip install -e ".[dev]"
+cd study
+python run_sweep.py 0.05,0.1,0.55 && python run_sweep.py 1.5,3.0      # main sweep (~30 min on 2 CPU cores)
+python run_sweep2.py 0.05,0.1,0.55,1.5,3.0 && python run_extra.py && python run_extra2.py
+python run_periodic.py 0.05,0.1,0.55,1.5,3.0 && python seg_eval.py && python run_long.py
+python final_protocol.py && python validate.py 100
+python analyze.py && python analyze2.py && python fig_segmented.py
+```
+
+Precomputed results are already in `study/results/`, so the notebooks run in seconds.
+
+## Limitations
+
+Single-voxel signal model; ideal slice profile and inversion; no B0 or undersampling effects (the Cartesian segmented protocol is fully sampled). Cross-field comparisons assume matched SNR. The 0.1 T relaxation times are interpolated and the 1.5/3 T values are in vitro. The Pulseq protocol passes timing checks but has **not yet been run on a scanner**. If you have a low-field system and would like to try it, please open an issue.
+
+## Roadmap
+
+- [ ] Compare against published schedules (FISP-MRF, OPTIMUM, the 50 mT Leiden protocol)
+- [ ] Slice-profile modelling for the sinc excitations
+- [ ] B1 as a dictionary dimension in the validation
+- [ ] Explicit SNR-vs-field model for absolute scan times
+- [ ] Phantom scan on a low-field system
+
+## Citing
+
+If you use this code, please cite it with the metadata in [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button).
+
+## Acknowledgements
+
+The tissue relaxation times come from O'Reilly & Webb (MRM 2022), Campbell-Washburn et al. (ISMRM 2020) and Stanisz et al. (MRM 2005). The CRB-optimization approach follows Zhao et al. (IEEE TMI 2019) and Lee et al. (MRM 2019). The EPG formalism follows Weigel (JMRI 2015). Sequences are written with [PyPulseq](https://github.com/imr-framework/pypulseq).
+
+**AI assistance:** code and simulations in this repository were developed with the help of an AI assistant (Claude, Anthropic) and reviewed by the author.
+
+## License
+
+[MIT](LICENSE)

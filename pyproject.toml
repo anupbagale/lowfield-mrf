@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lowfield-mrf"
+version = "0.1.0"
+description = "Design MR fingerprinting sequences for low-field MRI: EPG simulation, Cramer-Rao-bound optimization and Pulseq export"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Anup Bagale" }]
+keywords = ["MRI", "MR fingerprinting", "low-field MRI", "pulse sequence", "Pulseq", "EPG", "Cramer-Rao bound"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = ["numpy>=1.22", "torch>=2.0"]
+
+[project.optional-dependencies]
+pulseq = ["pypulseq>=1.4"]
+notebooks = ["matplotlib>=3.5", "pypulseq>=1.4"]
+dev = ["pytest>=7", "matplotlib>=3.5", "pypulseq>=1.4"]
+
+[project.scripts]
+lfmrf = "lfmrf.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/anupbagale/lowfield-mrf"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
