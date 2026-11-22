@@ -1,0 +1,17 @@
+# Study: MRF design from 50 mT to 3 T
+
+Scripts that produced every number in the main README. Run them from this folder with the package installed (`pip install -e "..[dev]"`). Results are written to `results/`, and precomputed results are already there.
+
+| Script | What it does | Time (2 CPU cores) |
+|---|---|---|
+| `run_sweep.py FIELDS` | Optimizes trains of N = 25, 50, 100, 200, 400 at the given fields | ~10 min per field |
+| `run_sweep2.py FIELDS` | Adds N = 35, 70, 140, 280 | ~4 min per field |
+| `run_extra.py`, `run_extra2.py` | Constraint variants: SAR cap, max flip 60/180°, B1 as unknown | ~15 min |
+| `run_periodic.py FIELDS` | Joint flip + recovery optimization for segmented acquisitions (N = 50, 100, 200) | ~10 min per field |
+| `seg_eval.py` | Segmented efficiency of every single-shot design over a grid of recovery delays | ~3 min |
+| `run_long.py` | Longer trains (N = 560, 800) and an extended recovery grid at 0.55–3 T | ~20 min |
+| `final_protocol.py` | Re-optimizes the 50 mT design for the exact Pulseq timing and writes the `.seq` file | ~4 min |
+| `validate.py N` | Monte Carlo, digital phantom and B1-bias validation at 50 mT | ~10 min |
+| `analyze.py`, `analyze2.py`, `fig_segmented.py` | Summaries (`summary*.json`, `segmented_best.json`) and figures | ~3 min |
+
+Files in `results/`: `opt_B{field}_N{N}.pt` (single-shot designs), `per_B{field}_N{N}.pt` (segmented designs), `extra_*.pt` (constraint variants), JSON summaries, figures, phantom maps, and `lowfield_mrf_50mT.seq` with its flip angles.
