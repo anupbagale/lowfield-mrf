@@ -18,7 +18,7 @@ The magnetization of a voxel is written as Fourier coefficients over the dephasi
 | relaxation | over time t | F × e^(−t/T2); Z × e^(−t/T1); Z₀ regrows toward M0 |
 | gradient | one dephasing cycle | F⁺ₖ → F⁺ₖ₊₁, F⁻ₖ → F⁻ₖ₋₁, F⁺₀ ← conj(F⁻₁) |
 
-The measured echo is F⁺₀ at TE. `lfmrf.epg_fisp` keeps 60 states. Against a full-state reference the truncation error is below 1e-6 for brain tissue, and the full-state EPG matches a 720-isochromat Bloch simulation to 1e-12 (`tests/test_physics.py`). Trains and tissues are batched, so a dictionary of tens of thousands of entries is one call.
+The measured echo is F⁺₀ at TE. TR may vary from pulse to pulse (pass a vector of N values). `lfmrf.epg_fisp` keeps 60 states. Against a full-state reference the truncation error is below 1e-6 for brain tissue, and the full-state EPG matches a 720-isochromat Bloch simulation to 1e-12 (`tests/test_physics.py`). Trains and tissues are batched, so a dictionary of tens of thousands of entries is one call.
 
 ### Periodic steady state
 
@@ -72,7 +72,11 @@ CSF: T1/T2 = 3695/1584 ms (50 mT), used at all fields.
 
 Segmented 2D Cartesian MRF-FISP: block inversion (1 ms) and spoiler, TI, then per TR a sinc excitation (1.6 ms, time-bandwidth 4, 8 mm slice), phase-encode prephaser, readout (80 samples, 3.2 ms), and an unrewound readout-direction spoiler (2 cycles per voxel) with the phase encoding rewound. Hardware limits: 15 mT/m, 20 T/m/s, B0 = 50 mT, giving a minimum TE of 4.13 ms and a minimum TR of 8.9 ms. The study's protocol (`study/results/lowfield_mrf_50mT.seq`) uses N = 100, TR 10 ms, a recovery of 0.78 s and 80 phase-encoding lines, for 2.4 min per slice.
 
-## 8. Limitations
+## 8. Comparison with the published MRF-FISP design
+
+`lf.jiang2015_pattern()` returns the 1000 flip angles (0–70°) and TRs (11.7–14.3 ms, 13.1 s) of Jiang et al. (2015), unchanged from OpenMRF. `study/run_jiang_matched.py` optimizes 1000 flip angles with exactly those TRs at each field (3 starts, 300 iterations), so the published and optimized trains differ only in their flip angles. `study/compare_jiang.py` reports the ratio of their CRB costs (the extra scan time of the published pattern), compares with the most efficient optimized design (variance × time), and checks the precision with dictionary matching at 50 mT (500 realizations per tissue, 1% grid). All designs use TE = 3 ms and TI = 10 ms.
+
+## 9. Limitations
 
 Single-voxel model; ideal slice profile and inversion pulse; no B0 or undersampling effects; matched-SNR comparisons across fields; interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
 

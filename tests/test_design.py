@@ -62,3 +62,20 @@ def test_cli_design(tmp_path):
     main(["design", "--field", "0.05", "--n", "30", "--iters", "5", "--starts", "1", "--out", str(out)])
     meta = json.loads((tmp_path / "d.json").read_text())
     assert meta["N"] == 30 and len(np.loadtxt(tmp_path / "d_flips.txt")) == 30
+
+
+def test_jiang2015_pattern_matches_publication():
+    flips, tr = lf.jiang2015_pattern()
+    assert flips.shape == (1, 1000) and tr.shape == (1000,)
+    assert float(flips.min()) == pytest.approx(0.0) and float(flips.max()) == pytest.approx(70.0)
+    assert 11.6 < float(tr.min()) and float(tr.max()) < 14.4
+    assert float(tr.sum()) / 1000 == pytest.approx(13.13, abs=0.01)     # total train duration, s
+    f100, tr100 = lf.jiang2015_pattern(100)
+    assert f100.shape == (1, 100) and torch.equal(f100[0], flips[0, :100])
+
+
+def test_crb_accepts_variable_tr():
+    flips, tr = lf.jiang2015_pattern(200)
+    T1, T2 = lf.field_tissues(0.05)
+    r = lf.crb(flips, T1, T2, TR=tr)
+    assert torch.all(torch.isfinite(r["T1"])) and torch.all(r["T2"] > 0)

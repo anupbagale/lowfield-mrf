@@ -10,11 +10,12 @@ from .bloch import bloch_isochromats
 from .crb import crb, cost, efficiency
 from .optimize import flips_from_ctrl, sinusoidal_schedule, optimize, optimize_periodic
 from .dictionary import make_dictionary, match
+from .patterns import jiang2015_pattern
 from .phantom import brain_phantom, phantom_maps, simulate_and_match
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = ["TISSUES", "SOURCES", "CSF", "FIELDS", "field_tissues", "epg_fisp", "epg_periodic",
            "bloch_isochromats", "crb", "cost", "efficiency", "flips_from_ctrl", "sinusoidal_schedule",
-           "optimize", "optimize_periodic", "make_dictionary", "match", "brain_phantom", "phantom_maps",
+           "optimize", "optimize_periodic", "make_dictionary", "match", "jiang2015_pattern", "brain_phantom", "phantom_maps",
            "simulate_and_match"]

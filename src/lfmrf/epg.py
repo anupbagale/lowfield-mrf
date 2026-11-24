@@ -20,8 +20,10 @@ def epg_fisp(flips, T1, T2, TR=10.0, TE=3.0, TI=10.0, b1=None, n_states=60, M0=1
         Flip angles in degrees, one train per row.
     T1, T2 : (S, Q) tensors
         Relaxation times in ms. Every row is simulated with the matching train; Q tissues per train.
-    TR, TE, TI : float
-        Repetition time, echo time and inversion-to-first-pulse delay, in ms.
+    TR : float or (N,) array
+        Repetition time in ms; a sequence of N values gives a variable-TR train.
+    TE, TI : float
+        Echo time and inversion-to-first-pulse delay, in ms.
     b1 : (S, Q) tensor or None
         Transmit-field scaling of the flip angles (1 = nominal).
     n_states : int
@@ -43,6 +45,12 @@ def epg_fisp(flips, T1, T2, TR=10.0, TE=3.0, TI=10.0, b1=None, n_states=60, M0=1
     Q = T1.shape[1]
     R1, R2 = T1.reshape(-1, 1), T2.reshape(-1, 1)
     B = R1.shape[0]
+    TRv = _as(TR).reshape(-1)
+    TRv = TRv.expand(N) if TRv.numel() == 1 else TRv
+    if TRv.numel() != N:
+        raise ValueError(f"TR has {TRv.numel()} values but the train has {N} pulses")
+    if bool((TRv <= TE).any()):
+        raise ValueError("every TR must be longer than TE")
     b1 = torch.ones(S, Q, dtype=DT) if b1 is None else _as(b1)
     a_all = torch.deg2rad(flips).repeat_interleave(Q, dim=0) * b1.reshape(-1, 1)
 
@@ -65,7 +73,7 @@ def epg_fisp(flips, T1, T2, TR=10.0, TE=3.0, TI=10.0, b1=None, n_states=60, M0=1
                      -0.5j * sa * Fp + 0.5j * sa * Fm + ca * Z)
         Fp, Fm, Z = relax(Fp, Fm, Z, TE)
         out.append(Fp[:, 0])
-        Fp, Fm, Z = relax(Fp, Fm, Z, TR - TE)
+        Fp, Fm, Z = relax(Fp, Fm, Z, TRv[n] - TE)
         Fp = torch.cat([torch.conj(Fm[:, 1:2]), Fp[:, :-1]], 1)
         Fm = torch.cat([Fm[:, 1:], torch.zeros_like(Fm[:, :1])], 1)
     sig = torch.stack(out, 1).reshape(S, Q, N)

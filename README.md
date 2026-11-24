@@ -22,6 +22,7 @@ Low-field MRI is cheap, portable and could bring MRI to places that have none. M
 - **Pulseq export** of a segmented 2D Cartesian MRF-FISP sequence, with realistic low-field hardware limits.
 - **Command-line tool:** `lfmrf design --field 0.05 --n 100 --pulseq`.
 - **Built-in tissue values** at 50 mT, 0.1 T, 0.55 T, 1.5 T and 3 T, with sources.
+- **Variable-TR trains** and the **published MRF-FISP pattern of Jiang et al. 2015** (`lf.jiang2015_pattern()`) for comparison.
 
 ## Installation
 
@@ -73,6 +74,7 @@ lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom_tissues
 | [02 Cross-field study](notebooks/02_cross_field_design_study.ipynb) | Optimal trains from 50 mT to 3 T, efficiency, transfer between fields, SAR, segmented acquisitions | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/02_cross_field_design_study.ipynb) |
 | [03 Validation at 50 mT](notebooks/03_validation_50mT.ipynb) | Monte Carlo vs CRB, phantom T1/T2 maps, B1-error bias | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/03_validation_50mT.ipynb) |
 | [04 Pulseq protocol](notebooks/04_pulseq_protocol.ipynb) | Build, check and plot a 50 mT sequence | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/04_pulseq_protocol.ipynb) |
+| [05 Jiang 2015 comparison](notebooks/05_jiang2015_comparison.ipynb) | The published MRF-FISP design vs optimized trains at every field | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/05_jiang2015_comparison.ipynb) |
 
 ## Results
 
@@ -81,6 +83,7 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 | Finding | Number |
 |---|---|
 | Scan time needed at 3 T relative to 50 mT for equal T1/T2 precision, single-shot / segmented | 2.3× / 4.4× |
+| Extra scan time of the published MRF-FISP pattern (Jiang 2015) vs an optimized train with the same 1000 pulses and TRs, at 50 mT vs at 3 T | 3.4× vs 1.8× |
 | Extra scan time of a generic sinusoidal train at 50 mT vs at 3 T (N = 200) | 4.1× vs 1.8× |
 | Extra scan time when a 3 T-optimized train is used at 50 mT | 1.14–1.48× |
 | Scan time saved by allowing flips up to 180° at 50 mT vs at 3 T | 24% vs 7% |
@@ -94,13 +97,17 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 </p>
 <p align="center"><img src="docs/figures/fig_phantom_N100.png" width="820" alt="Digital phantom maps at 50 mT"></p>
 
+**Against the published design.** Keeping the exact length and TRs of the widely used MRF-FISP sequence of Jiang et al. (2015) and optimizing only its flip angles cuts the scan time needed for the same T1/T2 precision by 3.4× at 50 mT, but by only 1.8× at 3 T. Dictionary matching confirms the predicted precision within 5% (notebook 05).
+
+<p align="center"><img src="docs/figures/fig_jiang.png" width="820" alt="Jiang 2015 pattern vs optimized trains"></p>
+
 The method and every assumption are described in [docs/method.md](docs/method.md).
 
 ## Validation
 
 `pytest` (also run on every push by GitHub Actions) checks that:
 
-- the EPG simulator matches a 720-isochromat Bloch simulation (to 1e-12) and that state truncation stays below 1e-6;
+- the EPG simulator matches a 720-isochromat Bloch simulation (to 1e-12), also with variable TRs, and that state truncation stays below 1e-6;
 - batched and one-by-one simulations agree;
 - the closed-form periodic steady state matches brute-force repetition;
 - the finite-difference CRB matches one computed by automatic differentiation;
@@ -116,6 +123,7 @@ python run_sweep.py 0.05,0.1,0.55 && python run_sweep.py 1.5,3.0      # main swe
 python run_sweep2.py 0.05,0.1,0.55,1.5,3.0 && python run_extra.py && python run_extra2.py
 python run_periodic.py 0.05,0.1,0.55,1.5,3.0 && python seg_eval.py && python run_long.py
 python final_protocol.py && python validate.py 100
+python run_jiang_matched.py 0.05,0.1,0.55,1.5,3.0 && python compare_jiang.py
 python analyze.py && python analyze2.py && python fig_segmented.py
 ```
 
@@ -127,7 +135,8 @@ Single-voxel signal model; ideal slice profile and inversion; no B0 or undersamp
 
 ## Roadmap
 
-- [ ] Compare against published schedules (FISP-MRF, OPTIMUM, the 50 mT Leiden protocol)
+- [x] Compare against the published FISP-MRF schedule (Jiang et al. 2015) — notebook 05
+- [ ] Compare against low-field protocols (OPTIMUM, the 50 mT Leiden protocol)
 - [ ] Slice-profile modelling for the sinc excitations
 - [ ] B1 as a dictionary dimension in the validation
 - [ ] Explicit SNR-vs-field model for absolute scan times
@@ -139,10 +148,10 @@ If you use this code, please cite it with the metadata in [CITATION.cff](CITATIO
 
 ## Acknowledgements
 
-The tissue relaxation times come from O'Reilly & Webb (MRM 2022), Campbell-Washburn et al. (ISMRM 2020) and Stanisz et al. (MRM 2005). The CRB-optimization approach follows Zhao et al. (IEEE TMI 2019) and Lee et al. (MRM 2019). The EPG formalism follows Weigel (JMRI 2015). Sequences are written with [PyPulseq](https://github.com/imr-framework/pypulseq).
+The tissue relaxation times come from O'Reilly & Webb (MRM 2022), Campbell-Washburn et al. (ISMRM 2020) and Stanisz et al. (MRM 2005). The CRB-optimization approach follows Zhao et al. (IEEE TMI 2019) and Lee et al. (MRM 2019). The EPG formalism follows Weigel (JMRI 2015). Sequences are written with [PyPulseq](https://github.com/imr-framework/pypulseq). The Jiang et al. (2015) flip-angle and TR lists are taken from [OpenMRF](https://github.com/OpenMRF/core-matlab) (MIT License; see `src/lfmrf/data/LICENSE-OpenMRF`), a related open-source Pulseq framework for MRF.
 
 **AI assistance:** code and simulations in this repository were developed with the help of an AI assistant (Claude, Anthropic) and reviewed by the author.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Note that MR fingerprinting itself is covered by patents held by Case Western Reserve University; this toolkit is intended for research.

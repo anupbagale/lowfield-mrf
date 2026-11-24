@@ -93,3 +93,31 @@ def test_unknown_b1_never_improves_precision():
     T1, T2 = lf.field_tissues(0.05)
     a, b = lf.crb(fa, T1, T2), lf.crb(fa, T1, T2, with_b1=True)
     assert torch.all(b["T1"] >= a["T1"] - 1e-12) and torch.all(b["T2"] >= a["T2"] - 1e-12)
+
+
+def test_variable_tr_matches_isochromat_bloch():
+    """Variable-TR trains: EPG still equals the brute-force Bloch simulation."""
+    rng = np.random.default_rng(1)
+    fa = _train(60)
+    tr = rng.uniform(8.0, 15.0, 60)
+    T1, T2 = lf.TISSUES[0.05]["GM"]
+    s_epg = lf.epg_fisp(torch.tensor(fa)[None], torch.tensor([[T1]]), torch.tensor([[T2]]), TR=tr, n_states=61)[0, 0].numpy()
+    s_iso = lf.bloch_isochromats(fa, T1, T2, TR=tr)
+    assert np.max(np.abs(s_epg - s_iso)) / np.max(np.abs(s_iso)) < 1e-12
+
+
+def test_constant_tr_vector_equals_scalar_tr():
+    fa = torch.tensor(_train(50))[None]
+    T1, T2 = lf.field_tissues(0.05)
+    a = lf.epg_fisp(fa, T1[None], T2[None], TR=12.0)
+    b = lf.epg_fisp(fa, T1[None], T2[None], TR=np.full(50, 12.0))
+    assert torch.allclose(a, b, atol=1e-15)
+
+
+def test_bad_tr_is_rejected():
+    fa = torch.tensor(_train(10))[None]
+    T1, T2 = lf.field_tissues(0.05)
+    with pytest.raises(ValueError):
+        lf.epg_fisp(fa, T1[None], T2[None], TR=np.full(9, 12.0))
+    with pytest.raises(ValueError):
+        lf.epg_fisp(fa, T1[None], T2[None], TR=2.0, TE=3.0)
