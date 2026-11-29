@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 2026-11-29
+
+### Added
+- `lfmrf.sliceprofile`: Bloch-simulated slice profile of the protocol's sinc excitation (`sinc_slice_profile`), slice-integrated simulation (`apply_profile`), and a `profile=` option in `crb`, `make_dictionary`, `optimize` and `optimize_periodic`.
+- Notebook 06 and `study/run_profile_opt.py`, `study/slice_profile_study.py`.
+- Tests: centre flip angle, small-tip slice width, waveform identical to PyPulseq, flat-profile identity, integration convergence, profile-aware dictionary recovery, differentiability.
+
+### Fixed
+- `epg_fisp` kept a view of the full state at every time point, which used about 60 times more memory than needed for long trains (5.7 GB → 1 GB for a 1000-pulse, 8000-entry dictionary). Results are unchanged.
+
+### Results
+- Ignoring the slice profile of the 2D sinc pulse overestimates T2 by 19–54% at 50 mT (27–103% at 3 T) and shifts T1 by up to 15% (38% at 3 T); a profile-aware dictionary removes the bias (< 0.03%).
+- With this profile, 3 T needs 1.7× (instead of 2.6×) the scan time of 50 mT for 100-pulse trains; designing with the profile in the loop gains 0% at 50 mT and 8% at 3 T.
+
 ## 0.2.0 — 2026-11-24
 
 ### Added

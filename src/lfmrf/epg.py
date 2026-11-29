@@ -72,7 +72,7 @@ def epg_fisp(flips, T1, T2, TR=10.0, TE=3.0, TI=10.0, b1=None, n_states=60, M0=1
                      s2 * Fp + c2 * Fm + 1j * sa * Z,
                      -0.5j * sa * Fp + 0.5j * sa * Fm + ca * Z)
         Fp, Fm, Z = relax(Fp, Fm, Z, TE)
-        out.append(Fp[:, 0])
+        out.append(Fp[:, 0].clone())          # copy: a view would keep every full state alive
         Fp, Fm, Z = relax(Fp, Fm, Z, TRv[n] - TE)
         Fp = torch.cat([torch.conj(Fm[:, 1:2]), Fp[:, :-1]], 1)
         Fm = torch.cat([Fm[:, 1:], torch.zeros_like(Fm[:, :1])], 1)

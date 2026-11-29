@@ -32,11 +32,13 @@ def _tissues(B0, T1, T2):
 
 
 def optimize(B0=0.05, N=100, T1=None, T2=None, n_starts=4, K=None, iters=400, lr=0.08, amax=90.0,
-             rms_max=None, with_b1=False, seed=0, TR=10.0, TE=3.0, TI=10.0, n_states=60, verbose=False):
+             rms_max=None, with_b1=False, seed=0, TR=10.0, TE=3.0, TI=10.0, n_states=60, profile=None,
+             verbose=False):
     """Optimize a single-shot MRF-FISP flip train for precise T1/T2 estimation.
 
     Minimizes the sum over tissues of (rCRB_T1^2 + rCRB_T2^2) with Adam from several random starts.
     Tissues default to white and gray matter at field B0; pass T1/T2 (ms) to use your own.
+    profile: optional SliceProfile, to design for the slice-integrated signal of a 2D acquisition.
 
     Returns
     -------
@@ -49,7 +51,7 @@ def optimize(B0=0.05, N=100, T1=None, T2=None, n_starts=4, K=None, iters=400, lr
     ctrl = (0.8 * torch.randn(n_starts, K, generator=gen, dtype=DT)).requires_grad_(True)
     opt = torch.optim.Adam([ctrl], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, iters, eta_min=lr * 0.05)
-    kw = dict(TR=TR, TE=TE, TI=TI, n_states=n_states)
+    kw = dict(TR=TR, TE=TE, TI=TI, n_states=n_states, profile=profile)
     hist = []
     for it in range(iters):
         opt.zero_grad()
@@ -71,7 +73,7 @@ def optimize(B0=0.05, N=100, T1=None, T2=None, n_starts=4, K=None, iters=400, lr
 
 def optimize_periodic(B0=0.05, N=100, T1=None, T2=None, n_starts=3, K=None, iters=300, lr=0.08,
                       amax=90.0, rms_max=None, seed=0, TR=10.0, TE=3.0, TI=10.0, n_states=60,
-                      trec_init=500.0, verbose=False):
+                      trec_init=500.0, profile=None, verbose=False):
     """Jointly optimize the flip train and recovery delay of a segmented (repeated) acquisition.
 
     Objective: (sum of relative CRB variances) x (segment duration in s) in the periodic steady state.
@@ -87,7 +89,7 @@ def optimize_periodic(B0=0.05, N=100, T1=None, T2=None, n_starts=3, K=None, iter
     log_trec = torch.full((n_starts,), float(np.log(trec_init)), dtype=DT, requires_grad=True)
     opt = torch.optim.Adam([ctrl, log_trec], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, iters, eta_min=lr * 0.05)
-    kw = dict(TR=TR, TE=TE, TI=TI, n_states=n_states)
+    kw = dict(TR=TR, TE=TE, TI=TI, n_states=n_states, profile=profile)
     for it in range(iters):
         opt.zero_grad()
         f = flips_from_ctrl(ctrl, N, amax, rms_max)

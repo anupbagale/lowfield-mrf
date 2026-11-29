@@ -23,6 +23,7 @@ Low-field MRI is cheap, portable and could bring MRI to places that have none. M
 - **Command-line tool:** `lfmrf design --field 0.05 --n 100 --pulseq`.
 - **Built-in tissue values** at 50 mT, 0.1 T, 0.55 T, 1.5 T and 3 T, with sources.
 - **Variable-TR trains** and the **published MRF-FISP pattern of Jiang et al. 2015** (`lf.jiang2015_pattern()`) for comparison.
+- **Slice profiles:** a Bloch simulation of the protocol's sinc pulse gives the flip angle across the slice; the CRB, dictionaries and optimizer can all use the slice-integrated signal (`profile=lf.sinc_slice_profile()`).
 
 ## Installation
 
@@ -75,6 +76,7 @@ lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom_tissues
 | [03 Validation at 50 mT](notebooks/03_validation_50mT.ipynb) | Monte Carlo vs CRB, phantom T1/T2 maps, B1-error bias | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/03_validation_50mT.ipynb) |
 | [04 Pulseq protocol](notebooks/04_pulseq_protocol.ipynb) | Build, check and plot a 50 mT sequence | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/04_pulseq_protocol.ipynb) |
 | [05 Jiang 2015 comparison](notebooks/05_jiang2015_comparison.ipynb) | The published MRF-FISP design vs optimized trains at every field | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/05_jiang2015_comparison.ipynb) |
+| [06 Slice profiles](notebooks/06_slice_profile.ipynb) | The flip angle across a 2D slice, the T1/T2 bias it causes, and how to remove it | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/06_slice_profile.ipynb) |
 
 ## Results
 
@@ -89,6 +91,8 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 | Scan time saved by allowing flips up to 180° at 50 mT vs at 3 T | 24% vs 7% |
 | Best segmented design at 50 mT | 2 s train + 0.5–1 s recovery |
 | Dictionary matching vs CRB-predicted precision | within 6% |
+| T2 overestimation at 50 mT if the slice profile of the protocol's 2D sinc pulse is ignored (all trains tested) | +19% to +54% |
+| Residual error with the slice-profile-aware model | < 0.03% |
 | Phantom T2 variation at 50 mT, same scan time: 50 mT design / 3 T design / sinusoidal | 4.5–5.0% / 5.4–6.4% / 14–16% |
 
 <p align="center">
@@ -101,6 +105,10 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 
 <p align="center"><img src="docs/figures/fig_jiang.png" width="820" alt="Jiang 2015 pattern vs optimized trains"></p>
 
+**Slice profiles.** A 2D slice-selective sinc pulse (1.6 ms, time-bandwidth 4, as in our Pulseq protocol) gives the nominal flip angle only at the slice centre. If the dictionary ignores this, T2 is overestimated by 19–54% at 50 mT (27–103% at 3 T) and T1 is off by up to 15% (up to 38% at 3 T), for every train tested, including Jiang 2015. A slice-profile-aware dictionary removes the bias completely. Modelling the profile costs some precision, and it reduces the low-field advantage: for 100-pulse trains, 3 T needs 2.6× the scan time of 50 mT with an ideal slice but 1.7× with this sinc profile, because the low-field designs use larger flip angles. Designing the train with the profile in the loop gains little (0% at 50 mT, 8% at 3 T): what matters is the dictionary (notebook 06).
+
+<p align="center"><img src="docs/figures/fig_slice_profile.png" width="820" alt="Slice profile and the T1/T2 bias it causes"></p>
+
 The method and every assumption are described in [docs/method.md](docs/method.md).
 
 ## Validation
@@ -112,6 +120,7 @@ The method and every assumption are described in [docs/method.md](docs/method.md
 - the closed-form periodic steady state matches brute-force repetition;
 - the finite-difference CRB matches one computed by automatic differentiation;
 - noise-free dictionary matching recovers the true parameters, and phantom maps are close to truth;
+- the slice profile is correct (nominal flip at the centre, small-tip width equal to the slice thickness, waveform identical to PyPulseq's), slice integration converges, and profile-aware dictionaries recover the truth;
 - the optimizer beats a constant train, the SAR cap holds, the Pulseq export passes PyPulseq's timing check, and the CLI runs.
 
 ## Reproducing the study
@@ -124,6 +133,7 @@ python run_sweep2.py 0.05,0.1,0.55,1.5,3.0 && python run_extra.py && python run_
 python run_periodic.py 0.05,0.1,0.55,1.5,3.0 && python seg_eval.py && python run_long.py
 python final_protocol.py && python validate.py 100
 python run_jiang_matched.py 0.05,0.1,0.55,1.5,3.0 && python compare_jiang.py
+python run_profile_opt.py 0.05,3.0 && python slice_profile_study.py
 python analyze.py && python analyze2.py && python fig_segmented.py
 ```
 
@@ -131,13 +141,13 @@ Precomputed results are already in `study/results/`, so the notebooks run in sec
 
 ## Limitations
 
-Single-voxel signal model; ideal slice profile and inversion; no B0 or undersampling effects (the Cartesian segmented protocol is fully sampled). Cross-field comparisons assume matched SNR. The 0.1 T relaxation times are interpolated and the 1.5/3 T values are in vitro. The Pulseq protocol passes timing checks but has **not yet been run on a scanner**. If you have a low-field system and would like to try it, please open an issue.
+Single-voxel signal model; ideal inversion; no B0 or undersampling effects (the Cartesian segmented protocol is fully sampled). The slice profile is modelled through the effective flip angle at each position (rotation axis and through-slice phase are not), and the main cross-field results assume an ideal slice (see Slice profiles above). Cross-field comparisons assume matched SNR. The 0.1 T relaxation times are interpolated and the 1.5/3 T values are in vitro. The Pulseq protocol passes timing checks but has **not yet been run on a scanner**. If you have a low-field system and would like to try it, please open an issue.
 
 ## Roadmap
 
 - [x] Compare against the published FISP-MRF schedule (Jiang et al. 2015) — notebook 05
 - [ ] Compare against low-field protocols (OPTIMUM, the 50 mT Leiden protocol)
-- [ ] Slice-profile modelling for the sinc excitations
+- [x] Slice-profile modelling for the sinc excitations — notebook 06
 - [ ] B1 as a dictionary dimension in the validation
 - [ ] Explicit SNR-vs-field model for absolute scan times
 - [ ] Phantom scan on a low-field system

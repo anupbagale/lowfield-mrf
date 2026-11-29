@@ -76,9 +76,15 @@ Segmented 2D Cartesian MRF-FISP: block inversion (1 ms) and spoiler, TI, then pe
 
 `lf.jiang2015_pattern()` returns the 1000 flip angles (0–70°) and TRs (11.7–14.3 ms, 13.1 s) of Jiang et al. (2015), unchanged from OpenMRF. `study/run_jiang_matched.py` optimizes 1000 flip angles with exactly those TRs at each field (3 starts, 300 iterations), so the published and optimized trains differ only in their flip angles. `study/compare_jiang.py` reports the ratio of their CRB costs (the extra scan time of the published pattern), compares with the most efficient optimized design (variance × time), and checks the precision with dictionary matching at 50 mT (500 realizations per tissue, 1% grid). All designs use TE = 3 ms and TI = 10 ms.
 
-## 9. Limitations
+## 9. Slice profiles
 
-Single-voxel model; ideal slice profile and inversion pulse; no B0 or undersampling effects; matched-SNR comparisons across fields; interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
+A slice-selective pulse rotates spins at position z through an effective angle α_eff(z) ≠ α. `lf.sinc_slice_profile()` rebuilds the sinc waveform exactly as `pypulseq.make_sinc_pulse` does (1.6 ms, time-bandwidth 4, apodization 0.5, 8 mm) and integrates the Bloch equations with the slice-selection gradient (bandwidth / thickness, in Hz/m) at 40 Gauss–Legendre positions on one half of the symmetric slice, out to 1.5 slice thicknesses. For magnetization starting along z, α_eff = arctan2(|Mxy|, Mz). This is tabulated for nominal angles 0–180° in 2.5° steps, because the profile changes shape with α. During a train, each position is simulated with its own effective angles (linear interpolation in the table, differentiable), and the signals are summed with the quadrature weights. The rotation axis and the through-slice phase are not modelled, the usual approximation in MRF slice-profile correction. With 40 positions the integrated signal is within 0.1% of a 128-position reference.
+
+`study/slice_profile_study.py` simulates slice-integrated "measured" signals and fits them noise-free (coarse dictionary, grid walk, refinement to 0.05%) with the nominal-flip model and with the profile model. The CRB cost with and without the profile and the effect of designing with the profile in the loop (`optimize(..., profile=P)`, `study/run_profile_opt.py`) are reported in `slice_profile.json`.
+
+## 10. Limitations
+
+Single-voxel model; ideal inversion pulse; slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR comparisons across fields; interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
 
 ## References
 
