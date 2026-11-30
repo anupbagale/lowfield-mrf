@@ -1,8 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
+type: software
 title: "lowfield-mrf: MR fingerprinting sequence design for low-field MRI"
-version: 0.1.0
-date-released: 2026-11-22
+version: 0.4.0
+date-released: 2026-11-30
+doi: 10.5281/zenodo.24674068
 license: MIT
 repository-code: "https://github.com/anupbagale/lowfield-mrf"
 authors:
@@ -15,3 +17,10 @@ keywords:
   - low-field MRI
   - pulse sequence design
   - Pulseq
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24674068
+    description: Concept DOI (all versions)
+  - type: doi
+    value: 10.5281/zenodo.24674069
+    description: Version 0.4.0

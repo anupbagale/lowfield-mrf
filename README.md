@@ -1,6 +1,7 @@
 # lowfield-mrf
 
 [![tests](https://github.com/anupbagale/lowfield-mrf/actions/workflows/tests.yml/badge.svg)](https://github.com/anupbagale/lowfield-mrf/actions/workflows/tests.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24674068.svg)](https://doi.org/10.5281/zenodo.24674068)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/01_mrf_foundations.ipynb)
 
@@ -164,7 +165,11 @@ Single-voxel signal model; ideal inversion; no B0 or undersampling effects (the 
 
 ## Citing
 
-If you use this code, please cite it with the metadata in [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button).
+If you use this code, please cite it. The software is archived on Zenodo; the DOI below always resolves to the latest version, and each release also has its own DOI.
+
+> Bagale, A. (2026). *lowfield-mrf: MR fingerprinting sequence design for low-field MRI* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24674068
+
+GitHub's "Cite this repository" button gives the same reference in APA and BibTeX formats (from [CITATION.cff](CITATION.cff)).
 
 ## Acknowledgements
 
