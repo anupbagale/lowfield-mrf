@@ -16,6 +16,8 @@ Scripts that produced every number in the main README. Run them from this folder
 | `compare_jiang.py` | Jiang 2015 vs optimized at every field, Monte Carlo check at 50 mT, `fig_jiang.png` | ~10 min |
 | `run_profile_opt.py FIELDS` | Optimizes 100-pulse trains with the sinc slice profile in the loop | ~11 min per field |
 | `slice_profile_study.py` | T1/T2 bias from ignoring the slice profile, profile-model consistency, precision cost, `fig_slice_profile.png` | ~10 min |
+| `run_b1_opt.py FIELDS` | Optimizes 100-pulse trains with B1 as an extra unknown | ~1 min per field |
+| `b1_study.py` | Bias from ignoring B1, cost of estimating B1, B1-dictionary Monte Carlo, B1 + slice profile, `fig_b1.png` | ~12 min |
 | `analyze.py`, `analyze2.py`, `fig_segmented.py` | Summaries (`summary*.json`, `segmented_best.json`) and figures | ~3 min |
 
-Files in `results/`: `opt_B{field}_N{N}.pt` (single-shot designs), `per_B{field}_N{N}.pt` (segmented designs), `extra_*.pt` (constraint variants), `jiangmatched_B{field}.pt` (Jiang-length designs), `jiang_comparison.json`, `profileopt_B{field}_N100.pt` (slice-profile-aware designs), `slice_profile.json`, JSON summaries, figures, phantom maps, and `lowfield_mrf_50mT.seq` with its flip angles.
+Files in `results/`: `opt_B{field}_N{N}.pt` (single-shot designs), `per_B{field}_N{N}.pt` (segmented designs), `extra_*.pt` (constraint variants), `jiangmatched_B{field}.pt` (Jiang-length designs), `jiang_comparison.json`, `profileopt_B{field}_N100.pt` (slice-profile-aware designs), `slice_profile.json`, `b1opt_B{field}_N100.pt` (B1-aware designs), `b1.json`, JSON summaries, figures, phantom maps, and `lowfield_mrf_50mT.seq` with its flip angles.

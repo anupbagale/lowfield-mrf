@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 — 2026-11-30
+
+### Added
+- `b1_dictionary()`: dictionaries with B1 as a third dimension, so T1, T2 and B1 are estimated together.
+- `refine()`: local least-squares-like fit of (T1, T2) or (T1, T2, B1) under any model (nominal, slice profile, variable TR).
+- Notebook 07 and `study/run_b1_opt.py`, `study/b1_study.py`.
+- Tests for B1 dictionaries, refinement in 2D and 3D, refinement with a slice profile, and B1 precision from the CRB.
+
+### Results
+- Ignoring a ±10% B1 error biases white-matter T1 by up to 7% and T2 by up to 16% at 50 mT; a B1 dictionary removes the bias and recovers B1 (0.900 ± 0.014 for a true 0.9).
+- Estimating B1 costs 2% extra scan time for optimized trains but 4.6× (50 mT) and 8.0× (3 T) for Jiang 2015; B1-aware optimization adds about 1%.
+- With both a slice profile and a B1 error in the data, only a model containing both gives correct T1/T2.
+
 ## 0.3.0 — 2026-11-29
 
 ### Added

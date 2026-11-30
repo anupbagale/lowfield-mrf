@@ -9,14 +9,14 @@ from .epg import epg_fisp, epg_periodic
 from .bloch import bloch_isochromats
 from .crb import crb, cost, efficiency
 from .optimize import flips_from_ctrl, sinusoidal_schedule, optimize, optimize_periodic
-from .dictionary import make_dictionary, match
+from .dictionary import make_dictionary, match, b1_dictionary, refine
 from .patterns import jiang2015_pattern
 from .sliceprofile import SliceProfile, sinc_slice_profile, flat_profile, apply_profile
 from .phantom import brain_phantom, phantom_maps, simulate_and_match
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = ["TISSUES", "SOURCES", "CSF", "FIELDS", "field_tissues", "epg_fisp", "epg_periodic",
            "bloch_isochromats", "crb", "cost", "efficiency", "flips_from_ctrl", "sinusoidal_schedule",
-           "optimize", "optimize_periodic", "make_dictionary", "match", "jiang2015_pattern", "SliceProfile", "sinc_slice_profile", "flat_profile", "apply_profile", "brain_phantom", "phantom_maps",
+           "optimize", "optimize_periodic", "make_dictionary", "match", "b1_dictionary", "refine", "jiang2015_pattern", "SliceProfile", "sinc_slice_profile", "flat_profile", "apply_profile", "brain_phantom", "phantom_maps",
            "simulate_and_match"]

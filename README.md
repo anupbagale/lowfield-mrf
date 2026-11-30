@@ -24,6 +24,7 @@ Low-field MRI is cheap, portable and could bring MRI to places that have none. M
 - **Built-in tissue values** at 50 mT, 0.1 T, 0.55 T, 1.5 T and 3 T, with sources.
 - **Variable-TR trains** and the **published MRF-FISP pattern of Jiang et al. 2015** (`lf.jiang2015_pattern()`) for comparison.
 - **Slice profiles:** a Bloch simulation of the protocol's sinc pulse gives the flip angle across the slice; the CRB, dictionaries and optimizer can all use the slice-integrated signal (`profile=lf.sinc_slice_profile()`).
+- **B1 estimation:** B1 dictionaries (`lf.b1_dictionary`) estimate the transmit-field scale with T1 and T2, and `lf.refine` does a least-squares-like local fit of (T1, T2[, B1]) under any model.
 
 ## Installation
 
@@ -77,6 +78,7 @@ lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom_tissues
 | [04 Pulseq protocol](notebooks/04_pulseq_protocol.ipynb) | Build, check and plot a 50 mT sequence | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/04_pulseq_protocol.ipynb) |
 | [05 Jiang 2015 comparison](notebooks/05_jiang2015_comparison.ipynb) | The published MRF-FISP design vs optimized trains at every field | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/05_jiang2015_comparison.ipynb) |
 | [06 Slice profiles](notebooks/06_slice_profile.ipynb) | The flip angle across a 2D slice, the T1/T2 bias it causes, and how to remove it | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/06_slice_profile.ipynb) |
+| [07 B1 estimation](notebooks/07_b1_estimation.ipynb) | Flip-angle (B1) errors, B1 dictionaries, and B1 together with the slice profile | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/07_b1_estimation.ipynb) |
 
 ## Results
 
@@ -93,6 +95,8 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 | Dictionary matching vs CRB-predicted precision | within 6% |
 | T2 overestimation at 50 mT if the slice profile of the protocol's 2D sinc pulse is ignored (all trains tested) | +19% to +54% |
 | Residual error with the slice-profile-aware model | < 0.03% |
+| WM T1 / T2 error at 50 mT from a ±10% B1 error ignored by the dictionary | up to 7% / 16% |
+| Extra scan time to estimate B1 too: optimized trains vs Jiang 2015 (50 mT) | 1.02× vs 4.6× |
 | Phantom T2 variation at 50 mT, same scan time: 50 mT design / 3 T design / sinusoidal | 4.5–5.0% / 5.4–6.4% / 14–16% |
 
 <p align="center">
@@ -109,6 +113,10 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 
 <p align="center"><img src="docs/figures/fig_slice_profile.png" width="820" alt="Slice profile and the T1/T2 bias it causes"></p>
 
+**B1 errors.** If the transmit field is 10% off and the dictionary assumes perfect flip angles, white-matter T1 and T2 at 50 mT are off by up to 7% and 16%. Making B1 a third dictionary dimension removes the bias, and dictionary matching then recovers B1 itself (0.900 ± 0.014 for a true 0.9 in a Monte Carlo test). For our optimized trains this costs only 2% more scan time; for the published Jiang 2015 pattern it costs 4.6× at 50 mT (8.0× at 3 T), because its B1 and T2 effects look alike. Real data contains both a slice profile and B1 errors: only a model with both gets T1 and T2 right (notebook 07).
+
+<p align="center"><img src="docs/figures/fig_b1.png" width="820" alt="B1 errors and their correction"></p>
+
 The method and every assumption are described in [docs/method.md](docs/method.md).
 
 ## Validation
@@ -121,6 +129,7 @@ The method and every assumption are described in [docs/method.md](docs/method.md
 - the finite-difference CRB matches one computed by automatic differentiation;
 - noise-free dictionary matching recovers the true parameters, and phantom maps are close to truth;
 - the slice profile is correct (nominal flip at the centre, small-tip width equal to the slice thickness, waveform identical to PyPulseq's), slice integration converges, and profile-aware dictionaries recover the truth;
+- B1 dictionaries and local refinement recover T1, T2 and B1, also with a slice profile;
 - the optimizer beats a constant train, the SAR cap holds, the Pulseq export passes PyPulseq's timing check, and the CLI runs.
 
 ## Reproducing the study
@@ -134,6 +143,7 @@ python run_periodic.py 0.05,0.1,0.55,1.5,3.0 && python seg_eval.py && python run
 python final_protocol.py && python validate.py 100
 python run_jiang_matched.py 0.05,0.1,0.55,1.5,3.0 && python compare_jiang.py
 python run_profile_opt.py 0.05,3.0 && python slice_profile_study.py
+python run_b1_opt.py 0.05,3.0 && python b1_study.py
 python analyze.py && python analyze2.py && python fig_segmented.py
 ```
 
@@ -148,7 +158,7 @@ Single-voxel signal model; ideal inversion; no B0 or undersampling effects (the 
 - [x] Compare against the published FISP-MRF schedule (Jiang et al. 2015) — notebook 05
 - [ ] Compare against low-field protocols (OPTIMUM, the 50 mT Leiden protocol)
 - [x] Slice-profile modelling for the sinc excitations — notebook 06
-- [ ] B1 as a dictionary dimension in the validation
+- [x] B1 as a dictionary dimension — notebook 07
 - [ ] Explicit SNR-vs-field model for absolute scan times
 - [ ] Phantom scan on a low-field system
 

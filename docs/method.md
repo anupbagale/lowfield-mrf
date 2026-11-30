@@ -82,7 +82,13 @@ A slice-selective pulse rotates spins at position z through an effective angle �
 
 `study/slice_profile_study.py` simulates slice-integrated "measured" signals and fits them noise-free (coarse dictionary, grid walk, refinement to 0.05%) with the nominal-flip model and with the profile model. The CRB cost with and without the profile and the effect of designing with the profile in the loop (`optimize(..., profile=P)`, `study/run_profile_opt.py`) are reported in `slice_profile.json`.
 
-## 10. Limitations
+## 10. B1 estimation
+
+The transmit scale B1 multiplies every flip angle of the train. `lf.b1_dictionary` adds B1 as a third grid dimension (default 0.7–1.3 in steps of 0.02), so matching estimates (T1, T2, B1) together; `crb(..., with_b1=True)` gives the precision with B1 unknown, including the B1 standard deviation. `lf.refine` fits (T1, T2) or (T1, T2, B1) by a local grid search: a window of ±10% (2% steps) is moved until the best point is inside it, then refined in 0.2% and 0.05% steps. It accepts any model (nominal, slice profile, variable TR).
+
+`study/b1_study.py` reports, at 50 mT and 3 T: the noise-free T1/T2 bias when the true B1 is 0.8–1.2 but the model assumes 1; the CRB cost of estimating B1 for optimized, B1-aware-optimized (`study/run_b1_opt.py`, `optimize(..., with_b1=True)`) and Jiang 2015 trains; a Monte Carlo test with a B1 dictionary at 50 mT (true B1 = 0.9, σ = 0.04, 500 realizations, 2% grids); and a noise-free test where the truth contains both the slice profile and B1 = 0.9, fitted with four models.
+
+## 11. Limitations
 
 Single-voxel model; ideal inversion pulse; slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR comparisons across fields; interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
 

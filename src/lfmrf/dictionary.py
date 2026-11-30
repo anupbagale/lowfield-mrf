@@ -42,3 +42,64 @@ def match(signals, D, *params, chunk=256):
     idx = torch.cat([torch.argmax(torch.abs(signals[i:i + chunk] @ Dc), dim=1)
                      for i in range(0, signals.shape[0], chunk)])
     return [p[idx] for p in params]
+
+
+def b1_dictionary(flips, b1_range=(0.7, 1.3), b1_step=0.02, T1_range=(100, 5000), T2_range=(20, 2500), step=0.03,
+                  **kw):
+    """Dictionary with the transmit scaling B1 as a third dimension (B1 values b1_range in b1_step steps).
+
+    Matching against it estimates T1, T2 and B1 together, which removes the bias that flip-angle errors
+    cause in a B1 = 1 dictionary. Size grows with the number of B1 values, so the default T1/T2 grid is
+    coarser (3%) than for make_dictionary. Returns D, T1v, T2v, B1v.
+    """
+    b1_values = np.round(np.arange(b1_range[0], b1_range[1] + b1_step / 2, b1_step), 10)
+    return make_dictionary(flips, T1_range, T2_range, step=step, b1_values=b1_values, **kw)
+
+
+def refine(signal, flips, T1, T2, B1=None, profile=None, windows=((0.10, 0.02), (0.02, 0.002), (0.003, 0.0005)),
+           max_walk=40, chunk_rows=4000, **kw):
+    """Refine a (T1, T2[, B1]) estimate by local grid search, like a least-squares fit.
+
+    Starting from (T1, T2[, B1]), the first window (half-width, step; relative) is moved until the best
+    point lies inside it, then the later windows refine around it. With B1=None only T1 and T2 are fitted
+    (B1 fixed at 1). profile: optional SliceProfile for the slice-integrated model. Keywords (TR, TE, ...)
+    go to the simulator. Returns a tuple of floats with the same number of parameters as given.
+    """
+    from .sliceprofile import apply_profile
+    flips = torch.as_tensor(flips, dtype=DT).reshape(1, -1)
+    signal = torch.as_tensor(signal).reshape(-1)
+    fit_b1 = B1 is not None
+    est = [float(T1), float(T2)] + ([float(B1)] if fit_b1 else [])
+
+    def best(est, half, stp):
+        axes = [e * np.exp(np.arange(-half, half + stp / 2, stp)) for e in est]
+        grids = np.meshgrid(*axes, indexing="ij")
+        flat = [g.ravel() for g in grids]
+        rows = chunk_rows if profile is None else max(1, chunk_rows // len(profile.weights))
+        atoms = []
+        with torch.no_grad():
+            for i in range(0, flat[0].size, rows):
+                t1 = torch.tensor(flat[0][i:i + rows], dtype=DT)[None]
+                t2 = torch.tensor(flat[1][i:i + rows], dtype=DT)[None]
+                b1 = torch.tensor(flat[2][i:i + rows], dtype=DT)[None] if fit_b1 else None
+                if profile is None:
+                    atoms.append(epg_fisp(flips, t1, t2, b1=b1, **kw)[0])
+                else:
+                    atoms.append(apply_profile(epg_fisp, profile, flips, t1, t2, b1=b1, **kw)[0])
+        A = torch.cat(atoms)
+        A = A / torch.linalg.norm(A, dim=1, keepdim=True)
+        k = int(torch.argmax(torch.abs(A @ torch.conj(signal.to(A.dtype)))))
+        idx = np.unravel_index(k, grids[0].shape)
+        on_edge = any(i in (0, n - 1) for i, n in zip(idx, grids[0].shape))
+        return [float(g[idx]) for g in grids], on_edge
+
+    (half, stp), rest = windows[0], windows[1:]
+    for _ in range(max_walk):
+        est, edge = best(est, half, stp)
+        if not edge:
+            break
+    else:
+        raise RuntimeError("refine: the grid walk did not converge; check the starting point")
+    for half, stp in rest:
+        est, _ = best(est, half, stp)
+    return tuple(est)
