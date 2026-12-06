@@ -4,7 +4,6 @@ type: software
 title: "lowfield-mrf: MR fingerprinting sequence design for low-field MRI"
 version: 0.5.0
 date-released: 2026-12-06
-doi: 10.5281/zenodo.24674068
 license: MIT
 repository-code: "https://github.com/anupbagale/lowfield-mrf"
 authors:
@@ -18,7 +17,3 @@ keywords:
   - low-field MRI
   - pulse sequence design
   - Pulseq
-identifiers:
-  - type: doi
-    value: 10.5281/zenodo.24674068
-    description: Concept DOI (all versions)
