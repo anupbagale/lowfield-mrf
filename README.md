@@ -1,7 +1,7 @@
 # lowfield-mrf
 
 [![tests](https://github.com/anupbagale/lowfield-mrf/actions/workflows/tests.yml/badge.svg)](https://github.com/anupbagale/lowfield-mrf/actions/workflows/tests.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24674068.svg)](https://doi.org/10.5281/zenodo.24674068)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24674068-blue.svg)](https://doi.org/10.5281/zenodo.24674068)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/01_mrf_foundations.ipynb)
 
