@@ -88,9 +88,19 @@ The transmit scale B1 multiplies every flip angle of the train. `lf.b1_dictionar
 
 `study/b1_study.py` reports, at 50 mT and 3 T: the noise-free T1/T2 bias when the true B1 is 0.8–1.2 but the model assumes 1; the CRB cost of estimating B1 for optimized, B1-aware-optimized (`study/run_b1_opt.py`, `optimize(..., with_b1=True)`) and Jiang 2015 trains; a Monte Carlo test with a B1 dictionary at 50 mT (true B1 = 0.9, σ = 0.04, 500 realizations, 2% grids); and a noise-free test where the truth contains both the slice profile and B1 = 0.9, fitted with four models.
 
-## 11. Limitations
+## 11. SNR versus field strength
 
-Single-voxel model; ideal inversion pulse; slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR comparisons across fields; interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
+The CRB comparisons are made at matched per-sample noise σ, which is right for comparing designs because the optimal design does not depend on σ. To convert them into realistic numbers, `lf.relative_snr` models the SNR of the same voxel and coil geometry at different fields. The signal scales as B0² (polarization × induced voltage). Coil and body noise resistances add; the coil part grows as B0^½ (skin effect) and the body part as B0², so
+
+```
+SNR(B0) ∝ B0² / sqrt(Bc^1.5 · B0^0.5 + B0²)
+```
+
+which tends to B0^1.75 below the crossover field Bc and to B0 above it. Bc depends on the coil and the body part and is treated as uncertain (0.1, 0.3 and 1 T are compared, together with the B0^1.5 power law). The scan time needed for equal precision and voxel size scales as (design efficiency) / SNR², and the voxel edge for equal precision and scan time as (time factor)^(1/6), because SNR is proportional to voxel volume. `study/snr_study.py` combines this with the single-shot, segmented and slice-profile efficiencies, and `lf.equivalent_field` expresses a design gain as the field step that would give the same improvement through SNR alone. Bandwidth, coil design and gradient differences between real systems are not modelled.
+
+## 12. Limitations
+
+Single-voxel model; ideal inversion pulse; slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR design comparisons across fields (SNR scaling added as a generic model in §11); interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
 
 ## References
 

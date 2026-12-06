@@ -13,10 +13,12 @@ from .dictionary import make_dictionary, match, b1_dictionary, refine
 from .patterns import jiang2015_pattern
 from .sliceprofile import SliceProfile, sinc_slice_profile, flat_profile, apply_profile
 from .phantom import brain_phantom, phantom_maps, simulate_and_match
+from .snr import relative_snr, local_exponent, scan_time_factor, voxel_edge_factor, equivalent_field
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = ["TISSUES", "SOURCES", "CSF", "FIELDS", "field_tissues", "epg_fisp", "epg_periodic",
            "bloch_isochromats", "crb", "cost", "efficiency", "flips_from_ctrl", "sinusoidal_schedule",
            "optimize", "optimize_periodic", "make_dictionary", "match", "b1_dictionary", "refine", "jiang2015_pattern", "SliceProfile", "sinc_slice_profile", "flat_profile", "apply_profile", "brain_phantom", "phantom_maps",
-           "simulate_and_match"]
+           "simulate_and_match", "relative_snr", "local_exponent", "scan_time_factor",
+           "voxel_edge_factor", "equivalent_field"]

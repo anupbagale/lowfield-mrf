@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — 2026-12-06
+
+### Added
+- `lfmrf.snr`: SNR-vs-field model with coil and body noise (`relative_snr`, crossover field as a parameter, or a power law), plus `scan_time_factor`, `voxel_edge_factor`, `local_exponent` and `equivalent_field`.
+- Notebook 08 and `study/snr_study.py`.
+- Tests for the model's limits (B0^1.75 below the crossover, B0 above), normalization and conversions.
+- Zenodo DOI badge, citation section and author ORCID in the README and `CITATION.cff`.
+
+### Results
+- For the same voxel, 50 mT has 117–523× less SNR than 3 T, depending on the noise model.
+- The 4.4× low-field design advantage in segmented MRF is worth about as much as raising the field from 50 mT to 76–82 mT.
+- For the same precision and scan time, 50 mT needs voxels about 3.8–6.3× larger in each dimension than 3 T.
+
 ## 0.4.0 — 2026-11-30
 
 ### Added

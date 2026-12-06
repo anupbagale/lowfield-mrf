@@ -1,0 +1,229 @@
+{
+ "models": {
+  "coil+body noise, Bc = 0.1 T": {
+   "model": "noise",
+   "B_cross": 0.1
+  },
+  "coil+body noise, Bc = 0.3 T": {
+   "model": "noise",
+   "B_cross": 0.3
+  },
+  "coil+body noise, Bc = 1 T": {
+   "model": "noise",
+   "B_cross": 1.0
+  },
+  "power law B0^1.5": {
+   "model": "power",
+   "exponent": 1.5
+  }
+ },
+ "fields": {
+  "50 mT": {
+   "design_gain_vs_3T": {
+    "single_shot": 2.287274860399214,
+    "segmented": 4.362011164575611,
+    "slice_profile_N100": 1.6829493252370566
+   },
+   "coil+body noise, Bc = 0.1 T": {
+    "snr_vs_3T": 0.008543898263348589,
+    "local_exponent": 1.554097099787377,
+    "time_factor_intrinsic": 13698.968382446106,
+    "time_factor_segmented_design": 3140.516579530329,
+    "voxel_edge_equal_time_intrinsic": 4.891566670733175,
+    "voxel_edge_equal_time_segmented": 3.8267801722613295,
+    "time_factor_slice_profile_N100": 8139.857913140966
+   },
+   "coil+body noise, Bc = 0.3 T": {
+    "snr_vs_3T": 0.004272693430309345,
+    "local_exponent": 1.7022199879912492,
+    "time_factor_intrinsic": 54776.78442721616,
+    "time_factor_segmented_design": 12557.69010223189,
+    "voxel_edge_equal_time_intrinsic": 6.162629932672739,
+    "voxel_edge_equal_time_segmented": 4.821160912808627,
+    "time_factor_slice_profile_N100": 32548.089004106176
+   },
+   "coil+body noise, Bc = 1 T": {
+    "snr_vs_3T": 0.0019137361012255074,
+    "local_exponent": 1.7417074643510944,
+    "time_factor_intrinsic": 273046.0516244552,
+    "time_factor_segmented_design": 62596.366979042425,
+    "voxel_edge_equal_time_intrinsic": 8.054513556372243,
+    "voxel_edge_equal_time_segmented": 6.301223074225314,
+    "time_factor_slice_profile_N100": 162242.58658887097
+   },
+   "power law B0^1.5": {
+    "snr_vs_3T": 0.002151657414559676,
+    "local_exponent": 1.5000000049969486,
+    "time_factor_intrinsic": 216000.0,
+    "time_factor_segmented_design": 49518.442720679064,
+    "voxel_edge_equal_time_intrinsic": 7.745966692414833,
+    "voxel_edge_equal_time_segmented": 6.059840077593552,
+    "time_factor_slice_profile_N100": 128346.11046269898
+   }
+  },
+  "0.1 T": {
+   "design_gain_vs_3T": {
+    "single_shot": 2.1097800313843775,
+    "segmented": 3.586037126498124
+   },
+   "coil+body noise, Bc = 0.1 T": {
+    "snr_vs_3T": 0.023641839162741665,
+    "local_exponent": 1.3750000059897793,
+    "time_factor_intrinsic": 1789.11181225035,
+    "time_factor_segmented_design": 498.910565936464,
+    "voxel_edge_equal_time_intrinsic": 3.4842254380469417,
+    "voxel_edge_equal_time_segmented": 2.816245107484442
+   },
+   "coil+body noise, Bc = 0.3 T": {
+    "snr_vs_3T": 0.013601229226368713,
+    "local_exponent": 1.6289571475835984,
+    "time_factor_intrinsic": 5405.597188156213,
+    "time_factor_segmented_design": 1507.401345126325,
+    "voxel_edge_equal_time_intrinsic": 4.189291816096585,
+    "voxel_edge_equal_time_segmented": 3.386139269886034
+   },
+   "coil+body noise, Bc = 1 T": {
+    "snr_vs_3T": 0.006372918866565828,
+    "local_exponent": 1.727009933323309,
+    "time_factor_intrinsic": 24621.993989003284,
+    "time_factor_segmented_design": 6866.073361891661,
+    "voxel_edge_equal_time_intrinsic": 5.393705170913064,
+    "voxel_edge_equal_time_segmented": 4.359647809503422
+   },
+   "power law B0^1.5": {
+    "snr_vs_3T": 0.006085806194501846,
+    "local_exponent": 1.5000000050013895,
+    "time_factor_intrinsic": 26999.999999999996,
+    "time_factor_segmented_design": 7529.202584237139,
+    "voxel_edge_equal_time_intrinsic": 5.47722557505166,
+    "voxel_edge_equal_time_segmented": 4.427156050205061
+   }
+  },
+  "0.55 T": {
+   "design_gain_vs_3T": {
+    "single_shot": 1.5704091234606967,
+    "segmented": 1.9927992909171224
+   },
+   "coil+body noise, Bc = 0.1 T": {
+    "snr_vs_3T": 0.1771514688825232,
+    "local_exponent": 1.0539621053629045,
+    "time_factor_intrinsic": 31.864747730731914,
+    "time_factor_segmented_design": 15.989943330453102,
+    "voxel_edge_equal_time_intrinsic": 1.7805400526517094,
+    "voxel_edge_equal_time_segmented": 1.587234717069584
+   },
+   "coil+body noise, Bc = 0.3 T": {
+    "snr_vs_3T": 0.15721611863622956,
+    "local_exponent": 1.215372113995139,
+    "time_factor_intrinsic": 40.45813504088475,
+    "time_factor_segmented_design": 20.30216250341256,
+    "voxel_edge_equal_time_intrinsic": 1.8528246073237113,
+    "voxel_edge_equal_time_segmented": 1.651671658273152
+   },
+   "coil+body noise, Bc = 1 T": {
+    "snr_vs_3T": 0.107757883740654,
+    "local_exponent": 1.5327117318086891,
+    "time_factor_intrinsic": 86.11957792004958,
+    "time_factor_segmented_design": 43.215379648401914,
+    "voxel_edge_equal_time_intrinsic": 2.1014399395113204,
+    "voxel_edge_equal_time_segmented": 1.8732959266271703
+   },
+   "power law B0^1.5": {
+    "snr_vs_3T": 0.07849864353628691,
+    "local_exponent": 1.5000000050013895,
+    "time_factor_intrinsic": 162.28399699474076,
+    "time_factor_segmented_design": 81.43519406816664,
+    "voxel_edge_equal_time_intrinsic": 2.335496832484569,
+    "voxel_edge_equal_time_segmented": 2.081942300935521
+   }
+  },
+  "1.5 T": {
+   "design_gain_vs_3T": {
+    "single_shot": 1.2507183467995096,
+    "segmented": 1.4112452572272511
+   },
+   "coil+body noise, Bc = 0.1 T": {
+    "snr_vs_3T": 0.49725769108761586,
+    "local_exponent": 1.012691486219075,
+    "time_factor_intrinsic": 4.044240572935086,
+    "time_factor_segmented_design": 2.8657248286389434,
+    "voxel_edge_equal_time_intrinsic": 1.262232903297984,
+    "voxel_edge_equal_time_segmented": 1.1918064946273008
+   },
+   "coil+body noise, Bc = 0.3 T": {
+    "snr_vs_3T": 0.4865508829379907,
+    "local_exponent": 1.0615746405562287,
+    "time_factor_intrinsic": 4.224190251745994,
+    "time_factor_segmented_design": 2.9932361013177013,
+    "voxel_edge_equal_time_intrinsic": 1.271424507091677,
+    "voxel_edge_equal_time_segmented": 1.2004852519855838
+   },
+   "coil+body noise, Bc = 1 T": {
+    "snr_vs_3T": 0.43935938474552405,
+    "local_exponent": 1.264352839506211,
+    "time_factor_intrinsic": 5.180362909114807,
+    "time_factor_segmented_design": 3.6707743622770024,
+    "voxel_edge_equal_time_intrinsic": 1.3154066432649931,
+    "voxel_edge_equal_time_segmented": 1.2420134005562489
+   },
+   "power law B0^1.5": {
+    "snr_vs_3T": 0.3535533905932738,
+    "local_exponent": 1.5000000050013895,
+    "time_factor_intrinsic": 7.999999999999998,
+    "time_factor_segmented_design": 5.6687524432982155,
+    "voxel_edge_equal_time_intrinsic": 1.414213562373095,
+    "voxel_edge_equal_time_segmented": 1.335307377919276
+   }
+  },
+  "3 T": {
+   "design_gain_vs_3T": {
+    "single_shot": 1.0,
+    "segmented": 1.0,
+    "slice_profile_N100": 1.0
+   },
+   "coil+body noise, Bc = 0.1 T": {
+    "snr_vs_3T": 1.0,
+    "local_exponent": 1.0045367482957386,
+    "time_factor_intrinsic": 1.0,
+    "time_factor_segmented_design": 1.0,
+    "voxel_edge_equal_time_intrinsic": 1.0,
+    "voxel_edge_equal_time_segmented": 1.0,
+    "time_factor_slice_profile_N100": 1.0
+   },
+   "coil+body noise, Bc = 0.3 T": {
+    "snr_vs_3T": 1.0,
+    "local_exponent": 1.0229900761792612,
+    "time_factor_intrinsic": 1.0,
+    "time_factor_segmented_design": 1.0,
+    "voxel_edge_equal_time_intrinsic": 1.0,
+    "voxel_edge_equal_time_segmented": 1.0,
+    "time_factor_slice_profile_N100": 1.0
+   },
+   "coil+body noise, Bc = 1 T": {
+    "snr_vs_3T": 1.0,
+    "local_exponent": 1.121042863103209,
+    "time_factor_intrinsic": 1.0,
+    "time_factor_segmented_design": 1.0,
+    "voxel_edge_equal_time_intrinsic": 1.0,
+    "voxel_edge_equal_time_segmented": 1.0,
+    "time_factor_slice_profile_N100": 1.0
+   },
+   "power law B0^1.5": {
+    "snr_vs_3T": 1.0,
+    "local_exponent": 1.5000000050014448,
+    "time_factor_intrinsic": 1.0,
+    "time_factor_segmented_design": 1.0,
+    "voxel_edge_equal_time_intrinsic": 1.0,
+    "voxel_edge_equal_time_segmented": 1.0,
+    "time_factor_slice_profile_N100": 1.0
+   }
+  }
+ },
+ "relaxation_gain_50mT_segmented": 4.362011164575611,
+ "equivalent_field_of_gain_T": {
+  "coil+body noise, Bc = 0.1 T": 0.08183131879720994,
+  "coil+body noise, Bc = 0.3 T": 0.07742043235291458,
+  "coil+body noise, Bc = 1 T": 0.07637475411083487,
+  "power law B0^1.5": 0.08169564926326169
+ }
+}
