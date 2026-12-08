@@ -173,6 +173,10 @@ Single-voxel signal model; ideal inversion; no B0 or undersampling effects (the 
 - [x] SNR-vs-field model for realistic scan times and voxel sizes — notebook 08
 - [ ] Phantom scan on a low-field system
 
+## Related project
+
+[mri-recon-tutorial](https://github.com/anupbagale/mri-recon-tutorial) is my companion project on the other half of the MRI pipeline: how images are reconstructed from k-space. It goes from the Fourier transform through undersampling and compressed sensing to deep learning, and ends with raw data from a real 0.3 T low-field scanner (M4Raw). This repository designs the sequence that acquires the data; the tutorial covers what happens to the data afterwards.
+
 ## Citing
 
 If you use this code, please cite it. The software is archived on Zenodo; the DOI below always resolves to the latest version, and each release also has its own DOI.
