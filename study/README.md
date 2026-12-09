@@ -20,5 +20,7 @@ Scripts that produced every number in the main README. Run them from this folder
 | `b1_study.py` | Bias from ignoring B1, cost of estimating B1, B1-dictionary Monte Carlo, B1 + slice profile, `fig_b1.png` | ~12 min |
 | `snr_study.py` | SNR-vs-field model combined with the design efficiencies: scan-time and voxel-size factors, `fig_snr.png` | seconds |
 | `analyze.py`, `analyze2.py`, `fig_segmented.py` | Summaries (`summary*.json`, `segmented_best.json`) and figures | ~3 min |
+| `carryover_check.py` | CRB of the segmented designs with the v0.5 (Z0-only) and v0.6 (carry-over) steady-state models | ~1 min |
+| `dry_run.py`, `fig_dry_run.py` | Scan-kit dry run: the `../kit/default` sequences simulated with MRzero and analysed, `fig_dry_run.png` (needs `MRzeroCore`) | ~15 min |
 
-Files in `results/`: `opt_B{field}_N{N}.pt` (single-shot designs), `per_B{field}_N{N}.pt` (segmented designs), `extra_*.pt` (constraint variants), `jiangmatched_B{field}.pt` (Jiang-length designs), `jiang_comparison.json`, `profileopt_B{field}_N100.pt` (slice-profile-aware designs), `slice_profile.json`, `b1opt_B{field}_N100.pt` (B1-aware designs), `b1.json`, `snr.json`, JSON summaries, figures, phantom maps, and `lowfield_mrf_50mT.seq` with its flip angles.
+Files in `results/`: `opt_B{field}_N{N}.pt` (single-shot designs), `per_B{field}_N{N}.pt` (segmented designs), `extra_*.pt` (constraint variants), `jiangmatched_B{field}.pt` (Jiang-length designs), `jiang_comparison.json`, `profileopt_B{field}_N100.pt` (slice-profile-aware designs), `slice_profile.json`, `b1opt_B{field}_N100.pt` (B1-aware designs), `b1.json`, `snr.json`, `carryover_check.json`, `dry_run.json` and `dry_run_maps.npz`, JSON summaries, figures, phantom maps, and `lowfield_mrf_50mT.seq` with its flip angles.

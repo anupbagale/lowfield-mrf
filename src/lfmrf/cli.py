@@ -5,6 +5,7 @@ Examples
     lfmrf design --field 0.05 --n 100 --out my_protocol
     lfmrf design --field 0.05 --n 100 --segmented --pulseq --out my_protocol
     lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom
+    lfmrf kit --hardware halbach-50mT --max-grad 8 --out my_kit
     lfmrf tissues
 """
 import argparse
@@ -66,6 +67,25 @@ def _design(a):
     print(f"Wrote {a.out}_flips.txt, {a.out}.json" + (f", {a.out}.seq" if a.pulseq else ""))
 
 
+def _kit(a):
+    from .hardware import get_hardware
+    from .kit import make_kit
+    over = {k: v for k, v in {"B0": a.b0, "max_grad": a.max_grad, "max_slew": a.max_slew,
+                              "rf_dead_time": None if a.rf_dead_time is None else a.rf_dead_time * 1e-6,
+                              "rf_ringdown_time": None if a.rf_ringdown is None else a.rf_ringdown * 1e-6,
+                              "adc_dead_time": None if a.adc_dead_time is None else a.adc_dead_time * 1e-6}.items()
+            if v is not None}
+    hw = get_hardware(a.hardware, **over)
+    if over:
+        from dataclasses import replace
+        hw = replace(hw, name=f"{hw.name} (modified)", description="Profile modified on the command line: "
+                     + ", ".join(f"{k}={v}" for k, v in over.items()))
+    s = make_kit(a.out, hardware=hw, include_sinc=not a.no_sinc)
+    for k, v in s["sequences"].items():
+        print(f"{v['file']:<15} {v['minutes']:5.1f} min" + "".join(f"\n    note: {n}" for n in v["notes"]))
+    print(f"total {s['total_minutes']} min; wrote {a.out}/ (see SCAN_PROTOCOL.md)")
+
+
 def _tissues(_):
     for b in FIELDS:
         wm, gm = TISSUES[b]["WM"], TISSUES[b]["GM"]
@@ -94,6 +114,17 @@ def main(argv=None):
     d.add_argument("--max-slew", type=float, default=20.0, help="Pulseq max slew rate, T/m/s")
     d.add_argument("--out", default="lfmrf_design", help="output file prefix")
     d.set_defaults(func=_design)
+    k = sub.add_parser("kit", help="write the phantom scan kit (.seq + .json files) for a scanner")
+    k.add_argument("--hardware", default="default", help="profile name: default or halbach-50mT")
+    k.add_argument("--b0", type=float, help="field strength in T")
+    k.add_argument("--max-grad", type=float, help="max gradient, mT/m")
+    k.add_argument("--max-slew", type=float, help="max slew rate, T/m/s")
+    k.add_argument("--rf-dead-time", type=float, help="RF dead time, us")
+    k.add_argument("--rf-ringdown", type=float, help="RF ring-down time, us")
+    k.add_argument("--adc-dead-time", type=float, help="ADC dead time, us")
+    k.add_argument("--no-sinc", action="store_true", help="skip the slice-selective MRF variant")
+    k.add_argument("--out", default="lfmrf_kit", help="output folder")
+    k.set_defaults(func=_kit)
     t = sub.add_parser("tissues", help="list the built-in tissue relaxation times")
     t.set_defaults(func=_tissues)
     args = p.parse_args(argv)

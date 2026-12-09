@@ -1,0 +1,47 @@
+{
+ "hardware": {
+  "name": "halbach-50mT",
+  "B0": 0.05,
+  "max_grad": 5.0,
+  "max_slew": 10.0,
+  "rf_dead_time": 0.0001,
+  "rf_ringdown_time": 0.0001,
+  "adc_dead_time": 1e-05,
+  "description": "Conservative, illustrative limits for a home-built 50 mT Halbach scanner: weak gradients and a long coil ring-down. Not the specification of any particular system; replace with your scanner's values."
+ },
+ "larmor_MHz": 2.1288739,
+ "sequences": {
+  "mrf_block": {
+   "file": "mrf_block.seq",
+   "minutes": 2.4,
+   "adc_events": 8000,
+   "samples_per_adc": 80,
+   "notes": []
+  },
+  "mrf_sinc": {
+   "file": "mrf_sinc.seq",
+   "minutes": 2.9,
+   "adc_events": 8000,
+   "samples_per_adc": 80,
+   "notes": [
+    "sinc pulse lengthened to 2.7 ms to fit the slice gradient",
+    "TR lengthened from 10.0 to 13.2 ms; the train was designed for 10.0 ms, so it is no longer exactly optimal"
+   ]
+  },
+  "ir_se": {
+   "file": "ir_se.seq",
+   "minutes": 13.3,
+   "adc_events": 384,
+   "samples_per_adc": 64,
+   "notes": []
+  },
+  "mese": {
+   "file": "mese.seq",
+   "minutes": 1.6,
+   "adc_events": 2048,
+   "samples_per_adc": 64,
+   "notes": []
+  }
+ },
+ "total_minutes": 20.2
+}

@@ -1,0 +1,44 @@
+{
+ "hardware": {
+  "name": "default",
+  "B0": 0.05,
+  "max_grad": 15.0,
+  "max_slew": 20.0,
+  "rf_dead_time": 0.0001,
+  "rf_ringdown_time": 3e-05,
+  "adc_dead_time": 1e-05,
+  "description": "The limits used for the main study (notebooks 02-08)."
+ },
+ "larmor_MHz": 2.1288739,
+ "sequences": {
+  "mrf_block": {
+   "file": "mrf_block.seq",
+   "minutes": 2.4,
+   "adc_events": 8000,
+   "samples_per_adc": 80,
+   "notes": []
+  },
+  "mrf_sinc": {
+   "file": "mrf_sinc.seq",
+   "minutes": 2.4,
+   "adc_events": 8000,
+   "samples_per_adc": 80,
+   "notes": []
+  },
+  "ir_se": {
+   "file": "ir_se.seq",
+   "minutes": 13.2,
+   "adc_events": 384,
+   "samples_per_adc": 64,
+   "notes": []
+  },
+  "mese": {
+   "file": "mese.seq",
+   "minutes": 1.6,
+   "adc_events": 2048,
+   "samples_per_adc": 64,
+   "notes": []
+  }
+ },
+ "total_minutes": 19.8
+}

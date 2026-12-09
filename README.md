@@ -16,7 +16,7 @@ Low-field MRI is cheap, portable and could bring MRI to places that have none. M
 ## Features
 
 - **Fast, batched EPG simulator** of inversion-prepared MRF-FISP: many trains × many tissues in one call, differentiable in PyTorch. Validated against a brute-force Bloch simulation to 1e-12.
-- **Segmented acquisitions:** the exact periodic steady state of trains repeated with a recovery delay, the way low-field scanners acquire Cartesian MRF.
+- **Segmented acquisitions:** the steady state of trains repeated with a recovery delay, the way low-field scanners acquire Cartesian MRF, including the longitudinal states one train leaves for the next (`lf.epg_segmented`).
 - **Cramér–Rao bound (CRB)** of T1/T2 with complex M0 (and optionally B1) as unknowns, differentiable with respect to the flip angles.
 - **Optimizers** for single-shot trains and for joint flip-angle + recovery design, with flip-angle and SAR (RMS) constraints.
 - **Dictionary matching** and a **digital brain phantom** to check designs end to end.
@@ -27,6 +27,8 @@ Low-field MRI is cheap, portable and could bring MRI to places that have none. M
 - **Slice profiles:** a Bloch simulation of the protocol's sinc pulse gives the flip angle across the slice; the CRB, dictionaries and optimizer can all use the slice-integrated signal (`profile=lf.sinc_slice_profile()`).
 - **B1 estimation:** B1 dictionaries (`lf.b1_dictionary`) estimate the transmit-field scale with T1 and T2, and `lf.refine` does a least-squares-like local fit of (T1, T2[, B1]) under any model.
 - **SNR vs field:** a coil + body noise model (`lf.relative_snr`) turns matched-SNR design results into scan-time and voxel-size factors between field strengths.
+- **Phantom scan kit:** `lfmrf kit` writes a ready-to-run 20-minute phantom protocol for a given scanner (MRF with block or sinc pulses, plus inversion-recovery and multi-echo spin-echo references) with hardware profiles for weak home-built gradients, and `lfmrf.analysis` turns the raw data into T1/T2 values per tube. See [docs/scan_kit.md](docs/scan_kit.md).
+- **Dry run with an independent simulator:** `lfmrf.simulate` runs the kit's `.seq` files through [MRzero](https://github.com/MRsources/MRzero-Core) on a digital tube phantom, so the whole chain from sequence file to T1/T2 is checked by code that shares nothing with lfmrf.
 
 ## Installation
 
@@ -36,7 +38,7 @@ cd lowfield-mrf
 pip install -e ".[pulseq]"        # or ".[dev]" for tests and notebooks
 ```
 
-Requires Python ≥ 3.9, NumPy and PyTorch (CPU is enough). Pulseq export needs `pypulseq`.
+Requires Python ≥ 3.9, NumPy and PyTorch (CPU is enough). Pulseq export needs `pypulseq`; the scan kit and its analysis also need SciPy (`".[kit]"`), and dry runs need MRzero (`".[sim]"`).
 
 ## Quick start
 
@@ -82,6 +84,7 @@ lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom_tissues
 | [06 Slice profiles](notebooks/06_slice_profile.ipynb) | The flip angle across a 2D slice, the T1/T2 bias it causes, and how to remove it | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/06_slice_profile.ipynb) |
 | [07 B1 estimation](notebooks/07_b1_estimation.ipynb) | Flip-angle (B1) errors, B1 dictionaries, and B1 together with the slice profile | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/07_b1_estimation.ipynb) |
 | [08 SNR vs field](notebooks/08_snr_vs_field.ipynb) | Realistic scan times and voxel sizes once the SNR difference between fields is included | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/08_snr_vs_field.ipynb) |
+| [09 Phantom scan kit](notebooks/09_phantom_scan_kit.ipynb) | The kit for a real phantom scan, and what a dry run with an independent simulator found | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/09_phantom_scan_kit.ipynb) |
 
 ## Results
 
@@ -103,6 +106,8 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 | Voxel edge needed at 50 mT for the same precision and scan time as 3 T, with the optimized designs | 3.8–6.3× |
 | Extra scan time to estimate B1 too: optimized trains vs Jiang 2015 (50 mT) | 1.02× vs 4.6× |
 | Phantom T2 variation at 50 mT, same scan time: 50 mT design / 3 T design / sinusoidal | 4.5–5.0% / 5.4–6.4% / 14–16% |
+| Scan-kit dry run in MRzero, 6 tubes: MRF error vs truth, ideal / realistic (B1 0.9, B0 ±100 Hz, noise) | ≤ 0.4% / T1 ≤ 1.7%, T2 ≤ 1% (4.4% for the 1200/400 ms tube) |
+| Fingerprint difference from MRzero for the 1200 ms tube: Z0-only periodic model (v0.5) vs carry-over model (v0.6) | 4.1% vs 0.6% |
 
 <p align="center">
 <img src="docs/figures/fig_schedules.png" width="420" alt="Optimized trains per field">
@@ -126,6 +131,10 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 
 <p align="center"><img src="docs/figures/fig_snr.png" width="820" alt="SNR versus field strength and its effect on scan time and voxel size"></p>
 
+**Getting ready for a phantom scan.** The scan kit (`lfmrf kit`, [docs/scan_kit.md](docs/scan_kit.md)) is about 20 minutes of scanning: the optimized MRF train with block pulses (and optionally sinc pulses), plus inversion-recovery and multi-echo spin-echo references, generated for the scanner's gradient and RF limits. To test it before asking anyone for scanner time, all four `.seq` files were simulated with MRzero, an independent open-source simulator, and analysed exactly as real data would be. This dry run found three problems, all fixed in v0.6: the segmented model ignored longitudinal magnetization carried from one train to the next (4% fingerprint error and 6% T1 bias for the 1200 ms tube; negligible for the study's brain designs, whose CRB changes by at most 2%), the block inversion pulse needed the same B1 scaling as the train, and the first inversion-recovery reference was biased when the flip angles were off. After the fixes, MRF recovers the phantom values within 0.4% without imperfections, and within 1.7% (T1) and 1% (T2, except 4.4% for the longest tube) with B1, B0 and noise errors (notebook 09). This is a simulation; the kit has not been run on a scanner yet.
+
+<p align="center"><img src="docs/figures/fig_dry_run.png" width="820" alt="Dry run of the phantom scan kit with MRzero"></p>
+
 The method and every assumption are described in [docs/method.md](docs/method.md).
 
 ## Validation
@@ -140,7 +149,9 @@ The method and every assumption are described in [docs/method.md](docs/method.md
 - the slice profile is correct (nominal flip at the centre, small-tip width equal to the slice thickness, waveform identical to PyPulseq's), slice integration converges, and profile-aware dictionaries recover the truth;
 - B1 dictionaries and local refinement recover T1, T2 and B1, also with a slice profile;
 - the SNR model follows B0^1.75 below its crossover field and B0 above it, and its scan-time and voxel conversions are exact;
-- the optimizer beats a constant train, the SAR cap holds, the Pulseq export passes PyPulseq's timing check, and the CLI runs.
+- the optimizer beats a constant train, the SAR cap holds, the Pulseq export passes PyPulseq's timing check, and the CLI runs;
+- the scan kit's sequences pass the timing check on both hardware profiles, the segmented model converges and reduces to the periodic one, and the analysis recovers T1, T2 and B1 from synthetic raw data (also with readout oversampling);
+- if MRzero is installed, a small MRF sequence simulated with it agrees with the EPG model within 2%.
 
 ## Reproducing the study
 
@@ -156,13 +167,15 @@ python run_profile_opt.py 0.05,3.0 && python slice_profile_study.py
 python run_b1_opt.py 0.05,3.0 && python b1_study.py
 python snr_study.py
 python analyze.py && python analyze2.py && python fig_segmented.py
+python carryover_check.py                                               # effect of the v0.6 model on the study
+python dry_run.py && python fig_dry_run.py                              # scan kit dry run (needs MRzeroCore, ~15 min)
 ```
 
 Precomputed results are already in `study/results/`, so the notebooks run in seconds.
 
 ## Limitations
 
-Single-voxel signal model; ideal inversion; no B0 or undersampling effects (the Cartesian segmented protocol is fully sampled). The slice profile is modelled through the effective flip angle at each position (rotation axis and through-slice phase are not), and the main cross-field results assume an ideal slice (see Slice profiles above). Cross-field design comparisons assume matched SNR; notebook 08 adds an SNR-vs-field scaling model (same coil geometry and bandwidth), which gives order-of-magnitude, not system-specific, numbers. The 0.1 T relaxation times are interpolated and the 1.5/3 T values are in vitro. The Pulseq protocol passes timing checks but has **not yet been run on a scanner**. If you have a low-field system and would like to try it, please open an issue.
+Single-voxel signal model; ideal inversion in the design study (the scan kit models a B1-scaled block inversion); the segmented design results use the Z0-only steady-state model of v0.5 (the v0.6 correction changes their CRB by at most 2%); no B0 or undersampling effects (the Cartesian segmented protocol is fully sampled). The slice profile is modelled through the effective flip angle at each position (rotation axis and through-slice phase are not), and the main cross-field results assume an ideal slice (see Slice profiles above). Cross-field design comparisons assume matched SNR; notebook 08 adds an SNR-vs-field scaling model (same coil geometry and bandwidth), which gives order-of-magnitude, not system-specific, numbers. The 0.1 T relaxation times are interpolated and the 1.5/3 T values are in vitro. The Pulseq protocol passes timing checks and a dry run with an independent simulator, but has **not yet been run on a scanner**. If you have a low-field system and would like to try the [scan kit](docs/scan_kit.md), please open an issue.
 
 ## Roadmap
 
@@ -171,7 +184,8 @@ Single-voxel signal model; ideal inversion; no B0 or undersampling effects (the 
 - [x] Slice-profile modelling for the sinc excitations — notebook 06
 - [x] B1 as a dictionary dimension — notebook 07
 - [x] SNR-vs-field model for realistic scan times and voxel sizes — notebook 08
-- [ ] Phantom scan on a low-field system
+- [x] Phantom scan kit, checked with an independent simulator (MRzero) — notebook 09
+- [ ] Phantom scan on a low-field system (the kit is ready: [docs/scan_kit.md](docs/scan_kit.md))
 
 ## Related project
 

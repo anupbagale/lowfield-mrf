@@ -3,11 +3,13 @@ import numpy as np
 import torch
 
 from .tissues import DT
-from .epg import epg_fisp, epg_periodic
+from functools import partial
+
+from .epg import epg_fisp, epg_periodic, epg_segmented
 from .sliceprofile import apply_profile
 
 
-def crb(flips, T1, T2, sigma=1.0, with_b1=False, Trec=None, profile=None, h=1e-4, **kw):
+def crb(flips, T1, T2, sigma=1.0, with_b1=False, Trec=None, profile=None, h=1e-4, segments=None, **kw):
     """Relative CRB standard deviations of T1 and T2 for every train and tissue.
 
     Unknowns: T1, T2, complex M0 (magnitude and phase), and B1 if ``with_b1``.
@@ -22,6 +24,8 @@ def crb(flips, T1, T2, sigma=1.0, with_b1=False, Trec=None, profile=None, h=1e-4
     with_b1 : also treat the transmit scaling B1 as unknown
     Trec : None for a single train from equilibrium; a recovery delay in ms for the periodic
            steady state of a repeated (segmented) acquisition
+    segments : with Trec, None uses epg_periodic (Z[0]-only carry-over, as in the original study); an
+               integer uses epg_segmented with that many extra trains (longitudinal states carried over)
     profile : optional lfmrf.sliceprofile.SliceProfile; the signal is then integrated over the slice
     **kw : TR, TE, TI, n_states passed to the simulator
 
@@ -42,8 +46,10 @@ def crb(flips, T1, T2, sigma=1.0, with_b1=False, Trec=None, profile=None, h=1e-4
     bb = torch.cat([c[2] for c in cols]).expand(S, -1)
     if Trec is None:
         sim, extra = epg_fisp, {}
-    else:
+    elif segments is None:
         sim, extra = epg_periodic, {"Trec": Trec}
+    else:
+        sim, extra = partial(epg_segmented, segments=segments), {"Trec": Trec}
     if profile is None:
         sig = sim(flips, t1, t2, b1=bb, **extra, **kw)
     else:

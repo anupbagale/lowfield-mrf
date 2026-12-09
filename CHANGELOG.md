@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 — 2026-12-08
+
+### Added
+- **Phantom scan kit** (`lfmrf.kit.make_kit`, `lfmrf kit` on the command line): the optimized 50 mT MRF train as block-pulse and sinc-pulse sequences, an inversion-recovery spin echo (reference T1) and a multi-echo spin echo (reference T2), with one JSON file per sequence describing every ADC event, a scan protocol and a summary. Ready-made kits in `kit/default/` and `kit/halbach-50mT/`; instructions for collaborators in `docs/scan_kit.md`.
+- `lfmrf.hardware`: scanner profiles (`default`, and a conservative `halbach-50mT` example) with overrides.
+- `lfmrf.refseq`: `build_ir_se_seq` and `build_mese_seq`.
+- `build_mrf_seq`: `hardware=`, `excitation="block"` (non-selective hard pulses), `dummies=` (segments without readout before the first line), and ADC labels + metadata in its output.
+- `lfmrf.analysis`: loading raw data, sorting k-space with the kit's labels (readout oversampling cropped), reconstruction, coil combination, tube detection, T1 (IR) and T2 (MESE) fits, MRF dictionary matching and refinement, and a per-tube comparison table.
+- `lfmrf.simulate`: a digital tube phantom and an MRzero wrapper for dry runs.
+- `epg_segmented`: segmented steady state that carries the full longitudinal state (Z_k, k > 0) from one train to the next; `segments=` in `crb`, `make_dictionary` and `refine`; `Trec=` in `make_dictionary` and `refine`.
+- `epg_fisp(inversion="b1")`: a block inversion pulse scaled by B1; `z_state=` and `return_state=` for chaining trains.
+- Notebook 09, `study/dry_run.py`, `study/fig_dry_run.py`, `study/carryover_check.py`, `tests/test_kit.py` (10 tests; the MRzero one runs only if MRzero is installed).
+
+### Fixed (found by the MRzero dry run)
+- The segmented model (`epg_periodic`) kept only Z0 between trains. The FISP gradient also leaves spatially modulated longitudinal magnetization that survives the inversion; ignoring it changed the fingerprint of a T1 = 1200 ms tube by 4.1% and biased its T1 by 6% (T2 by 2.5%). For the study's optimized brain designs the CRB changes by at most 2% and the WM/GM fingerprints by at most 1.2%, so the published comparisons stand. `epg_periodic` is unchanged; the kit uses `epg_segmented`.
+- The first IR reference had no saturation after the readout, which biased T1 of long-T1 tubes by 4–6% when the flip angles were 10% off; an unspoiled saturation pulse caused stimulated echoes instead (−5%). It now uses an RF- and gradient-spoiled saturation pulse (bias ≤ 0.4%).
+
+### Results
+- Dry run (6 tubes, T1/T2 150/50 to 1200/400 ms): with perfect B0/B1 and no noise, references within 0.1% and MRF within 0.4% of the true values; with B1 = 0.9, B0 ±100 Hz and noise, MRF T1 within 1.7% and T2 within 1% (4.4% for the 1200/400 ms tube), B1 estimated within about 0.02.
+- MRzero's default pathway thresholds change long MRF trains by 1–3%; `simulate_mrzero` uses stricter settings.
+
 ## 0.5.0 — 2026-12-06
 
 ### Added

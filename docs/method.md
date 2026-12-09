@@ -32,6 +32,8 @@ signal = s₀ + m (s₁ − s₀)
 
 This assumes residual transverse magnetization is spoiled before the next inversion. `lfmrf.epg_periodic` implements it, and it matches brute-force repetition to 1e-12.
 
+It also assumes that only the uniform longitudinal magnetization Z₀ survives from one train to the next. The unbalanced FISP gradient leaves spatially modulated longitudinal states Z_k (k > 0) as well; they relax with T1 only, are inverted with the rest, and the next train converts them back into signal. `lfmrf.epg_segmented` (v0.6) starts from the closed-form solution above and plays a few more trains carrying the full longitudinal state; four extra trains converge to better than 1e-4 for T1 ≤ 1.2 s at T_rec = 0.78 s. For the optimized brain designs of the study the difference is small (CRB cost within 2%, WM/GM fingerprints within 1.2%, `study/carryover_check.py`), but for long-T1 materials it reaches several percent; it was found by the MRzero dry run (§12).
+
 ## 3. Cramér–Rao bound
 
 With complex Gaussian noise of standard deviation σ per real/imaginary component, the Fisher information of the parameters θ is
@@ -98,9 +100,21 @@ SNR(B0) ∝ B0² / sqrt(Bc^1.5 · B0^0.5 + B0²)
 
 which tends to B0^1.75 below the crossover field Bc and to B0 above it. Bc depends on the coil and the body part and is treated as uncertain (0.1, 0.3 and 1 T are compared, together with the B0^1.5 power law). The scan time needed for equal precision and voxel size scales as (design efficiency) / SNR², and the voxel edge for equal precision and scan time as (time factor)^(1/6), because SNR is proportional to voxel volume. `study/snr_study.py` combines this with the single-shot, segmented and slice-profile efficiencies, and `lf.equivalent_field` expresses a design gain as the field step that would give the same improvement through SNR alone. Bandwidth, coil design and gradient differences between real systems are not modelled.
 
-## 12. Limitations
+## 12. Phantom scan kit
 
-Single-voxel model; ideal inversion pulse; slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR design comparisons across fields (SNR scaling added as a generic model in §11); interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; no scanner data yet.
+`lfmrf.kit.make_kit` writes everything needed to test the 50 mT protocol on a phantom (see [scan_kit.md](scan_kit.md)): the optimized train as a block-pulse (non-selective) and a sinc (8 mm slice) MRF sequence, an inversion-recovery spin echo (6 TIs, 50–1600 ms) for reference T1 and a CPMG multi-echo spin echo (32 echoes, 10 ms) for reference T2, all 2D Cartesian with a 220 mm field of view, for a chosen hardware profile (`lfmrf.hardware`). Each sequence comes with a JSON file listing the k-space line and contrast of every ADC event, so the analysis (`lfmrf.analysis`) needs no scanner-specific ordering.
+
+**Reference T1.** Every IR repetition ends with a saturation pulse and a fixed recovery delay, so all repetitions start from the same state and S(TI) = A + B·exp(−TI/T1) holds exactly for any inversion efficiency, even when T_rec is not much longer than T1. The saturation pulse is RF-spoiled (quadratic phase, 117°) and gradient-spoiled with an area that changes every repetition, otherwise its stimulated echoes build up over repetitions (−5% T1 bias for the 1200 ms tube in the first version). Without a saturation pulse, a flip-angle error leaves a TI-dependent longitudinal magnetization after the readout (−4% to −6% for long tubes at B1 = 0.9).
+
+**Reference T2.** Mono-exponential fit of the echo magnitudes, skipping the first echo, which lacks the stimulated-echo contribution of the later echoes when the refocusing pulses are imperfect.
+
+**MRF.** Dictionary with B1 as a third dimension (0.7–1.3, 4% grid steps in T1, T2 and B1), the segmented steady state with carry-over (§2), the slice profile for the sinc version (§9), and a block inversion that sees the same B1 as the train (`inversion="b1"`: Z → cos(180°·B1)·Z, transverse part spoiled). Tube values come from matching the tube-mean fingerprint and refining (T1, T2, B1) locally (`refine`); pixel maps come from the dictionary directly.
+
+**Dry run.** `study/dry_run.py` simulates the four `.seq` files with MRzero (an independent, open-source Pulseq simulator based on phase distribution graphs) on six tubes (T1/T2 from 150/50 to 1200/400 ms) and runs the analysis. With perfect B0 and B1 and no noise, the references recover the true values within 0.1% and MRF within 0.4%. With B1 = 0.9 (±5% across the field of view), a ±100 Hz quadratic B0 field and noise (first-echo SNR about 50, about 5 per MRF frame), the references are within 2.5% and MRF within 1.7% in T1 and 1% in T2 except for the 1200/400 ms tube (T2 +4.4%); MRF estimates B1 within about 0.02. MRzero keeps only part of the magnetization pathways; its default thresholds change long MRF trains by 1–3%, so stricter settings are used (`lfmrf.simulate.simulate_mrzero`). The simulation contains no eddy currents, gradient non-linearity, coil ringing, B0 drift, off-resonance during the slice-selective pulses or slice profile (MRzero applies each RF pulse at once), so the sinc variant and those effects are left to a real scan.
+
+## 13. Limitations
+
+Single-voxel model; ideal inversion pulse in the design study (the kit models a B1-scaled block inversion); slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR design comparisons across fields (SNR scaling added as a generic model in §11); interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; the scan kit has been tested in simulation only (§12); no scanner data yet.
 
 ## References
 
@@ -114,3 +128,5 @@ Single-voxel model; ideal inversion pulse; slice profile modelled through the ef
 - Campbell-Washburn AE, et al. Feasibility of MR fingerprinting using a high-performance 0.55T MRI system. *ISMRM* 2020, abstract 0868.
 - Stanisz GJ, et al. T1, T2 relaxation and magnetization transfer in tissue at 3T. *Magn Reson Med* 2005;54:507–512.
 - Layton KJ, et al. Pulseq: a rapid and hardware-independent pulse sequence prototyping framework. *Magn Reson Med* 2017;77:1544–1552.
+- Endres J, et al. Phase distribution graphs for fast, differentiable, and spatially encoded Bloch simulations of arbitrary MRI sequences. *Magn Reson Med* 2024;92:1189–1204.
+- O'Reilly T, Börnert P, Liu H, Webb A, Koolstra K. 3D magnetic resonance fingerprinting on a low-field 50 mT point-of-care system prototype: evaluation of muscle and lipid relaxation time mapping and comparison with standard techniques. *MAGMA* 2023;36:499–512.
