@@ -205,8 +205,6 @@ GitHub's "Cite this repository" button gives the same reference in APA and BibTe
 
 The tissue relaxation times come from O'Reilly & Webb (MRM 2022), Campbell-Washburn et al. (ISMRM 2020) and Stanisz et al. (MRM 2005). The CRB-optimization approach follows Zhao et al. (IEEE TMI 2019) and Lee et al. (MRM 2019). The EPG formalism follows Weigel (JMRI 2015). Sequences are written with [PyPulseq](https://github.com/imr-framework/pypulseq). The Jiang et al. (2015) flip-angle and TR lists are taken from [OpenMRF](https://github.com/OpenMRF/core-matlab) (MIT License; see `src/lfmrf/data/LICENSE-OpenMRF`), a related open-source Pulseq framework for MRF.
 
-**AI assistance:** code and simulations in this repository were developed with the help of an AI assistant (Claude, Anthropic) and reviewed by the author.
-
 ## License
 
 [MIT](LICENSE). Note that MR fingerprinting itself is covered by patents held by Case Western Reserve University; this toolkit is intended for research.
