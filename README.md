@@ -179,12 +179,12 @@ Single-voxel signal model; ideal inversion in the design study (the scan kit mod
 
 ## Roadmap
 
-- [x] Compare against the published FISP-MRF schedule (Jiang et al. 2015) — notebook 05
+- [x] Compare against the published FISP-MRF schedule (Jiang et al. 2015) - notebook 05
 - [ ] Compare against low-field protocols (OPTIMUM, the 50 mT Leiden protocol)
-- [x] Slice-profile modelling for the sinc excitations — notebook 06
-- [x] B1 as a dictionary dimension — notebook 07
-- [x] SNR-vs-field model for realistic scan times and voxel sizes — notebook 08
-- [x] Phantom scan kit, checked with an independent simulator (MRzero) — notebook 09
+- [x] Slice-profile modelling for the sinc excitations - notebook 06
+- [x] B1 as a dictionary dimension - notebook 07
+- [x] SNR-vs-field model for realistic scan times and voxel sizes - notebook 08
+- [x] Phantom scan kit, checked with an independent simulator (MRzero) - notebook 09
 - [ ] Phantom scan on a low-field system (the kit is ready: [docs/scan_kit.md](docs/scan_kit.md))
 
 ## Related project
