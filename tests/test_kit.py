@@ -174,3 +174,10 @@ def test_mrzero_agrees_with_epg(tmp_path):
     e = epg_segmented(torch.tensor(FLIPS)[None], torch.tensor([[300.0]]), torch.tensor([[100.0]]), **kw)[0, 0].numpy()
     c = np.vdot(e, s) / np.vdot(e, e)
     assert np.linalg.norm(s / c - e) / np.linalg.norm(e) < 0.02
+
+
+def test_optimize_periodic_fixed_recovery():
+    from lfmrf import optimize_periodic
+    f, trec, info = optimize_periodic(0.05, 30, n_starts=1, iters=3, trec_fixed=400.0, segments="auto")
+    assert abs(trec - 400.0) < 1e-9 and f.shape == (30,)
+    assert float(f.max()) <= 90.0 + 1e-9

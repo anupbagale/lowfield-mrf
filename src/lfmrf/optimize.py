@@ -73,10 +73,13 @@ def optimize(B0=0.05, N=100, T1=None, T2=None, n_starts=4, K=None, iters=400, lr
 
 def optimize_periodic(B0=0.05, N=100, T1=None, T2=None, n_starts=3, K=None, iters=300, lr=0.08,
                       amax=90.0, rms_max=None, seed=0, TR=10.0, TE=3.0, TI=10.0, n_states=60,
-                      trec_init=500.0, profile=None, verbose=False):
+                      trec_init=500.0, profile=None, verbose=False, trec_fixed=None, segments=None):
     """Jointly optimize the flip train and recovery delay of a segmented (repeated) acquisition.
 
     Objective: (sum of relative CRB variances) x (segment duration in s) in the periodic steady state.
+    trec_fixed: keep the recovery delay at this value (ms) and optimize only the flip angles.
+    segments: None uses epg_periodic (as in the original study); "auto" or an integer uses
+    epg_segmented, which carries the longitudinal states from train to train (see crb).
 
     Returns
     -------
@@ -86,10 +89,11 @@ def optimize_periodic(B0=0.05, N=100, T1=None, T2=None, n_starts=3, K=None, iter
     K = K or max(8, N // 10)
     T1, T2 = _tissues(B0, T1, T2)
     ctrl = (0.8 * torch.randn(n_starts, K, generator=gen, dtype=DT)).requires_grad_(True)
-    log_trec = torch.full((n_starts,), float(np.log(trec_init)), dtype=DT, requires_grad=True)
-    opt = torch.optim.Adam([ctrl, log_trec], lr=lr)
+    log_trec = torch.full((n_starts,), float(np.log(trec_fixed if trec_fixed is not None else trec_init)),
+                          dtype=DT, requires_grad=trec_fixed is None)
+    opt = torch.optim.Adam([ctrl, log_trec] if trec_fixed is None else [ctrl], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, iters, eta_min=lr * 0.05)
-    kw = dict(TR=TR, TE=TE, TI=TI, n_states=n_states, profile=profile)
+    kw = dict(TR=TR, TE=TE, TI=TI, n_states=n_states, profile=profile, segments=segments)
     for it in range(iters):
         opt.zero_grad()
         f = flips_from_ctrl(ctrl, N, amax, rms_max)

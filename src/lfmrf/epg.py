@@ -138,8 +138,9 @@ def epg_segmented(flips, T1, T2, Trec=0.0, segments="auto", M0=1.0, tol=1e-3, **
     if segments == "auto":
         TR = torch.as_tensor(kw.get("TR", 10.0), dtype=DT).reshape(-1)
         n_pulses = _as(flips).shape[-1]
-        period = float(kw.get("TI", 10.0)) + float(TR.sum() if TR.numel() > 1 else TR * n_pulses) + float(Trec)
-        segments = int(min(40, max(1, np.ceil(-np.log(tol) * float(T1t.max()) / period))))
+        period = (float(kw.get("TI", 10.0)) + float(TR.sum() if TR.numel() > 1 else TR * n_pulses)
+                  + float(torch.as_tensor(Trec).detach()))
+        segments = int(min(40, max(1, np.ceil(-np.log(tol) * float(T1t.detach().max()) / period))))
     if segments <= 0:
         return s0 + m[..., None] * (s1 - s0)
     n_states = kw.get("n_states", 60)

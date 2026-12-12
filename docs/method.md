@@ -112,7 +112,23 @@ which tends to B0^1.75 below the crossover field Bc and to B0 above it. Bc depen
 
 **Dry run.** `study/dry_run.py` simulates the four `.seq` files with MRzero (an independent, open-source Pulseq simulator based on phase distribution graphs) on six tubes (T1/T2 from 150/50 to 1200/400 ms) and runs the analysis. With perfect B0 and B1 and no noise, the references recover the true values within 0.1% and MRF within 0.4%. With B1 = 0.9 (±5% across the field of view), a ±100 Hz quadratic B0 field and noise (first-echo SNR about 50, about 5 per MRF frame), the references are within 2.5% and MRF within 1.7% in T1 and 1% in T2 except for the 1200/400 ms tube (T2 +4.4%); MRF estimates B1 within about 0.02. MRzero keeps only part of the magnetization pathways; its default thresholds change long MRF trains by 1–3%, so stricter settings are used (`lfmrf.simulate.simulate_mrzero`). The simulation contains no eddy currents, gradient non-linearity, coil ringing, B0 drift, off-resonance during the slice-selective pulses or slice profile (MRzero applies each RF pulse at once), so the sinc variant and those effects are left to a real scan.
 
-## 13. Limitations
+## 13. Comparison with the Leiden 50 mT protocol
+
+O'Reilly et al. (*MAGMA* 2023) ran 3D MRF on a 50 mT Halbach scanner with FISP (unbalanced readout, no RF spoiling), 240 pulses, TR 12 ms, TE 6 ms, flips ≤ 60°, block pulses, an inversion pulse and 0.5 s between trains, with flip angles optimized by the CRB for phantom tissues. The flip-angle values appear only in a figure, so `study/leiden_opt.py` optimizes trains under those settings with this project's method (`optimize_periodic` with `trec_fixed=500`, the carry-over model, 6 starts × 600 iterations for 240 pulses) and `study/leiden_compare.py` evaluates every train with the same model (CRB with complex M0, σ per real/imaginary component, segmented steady state with carry-over).
+
+| Train (optimized for) | WM/GM | 6 tubes | WM/GM + B1 | tubes + B1 |
+| --- | --- | --- | --- | --- |
+| this project, published (WM/GM) | 1.00 | 1.00 | 1.00 | 1.00 |
+| Leiden settings (WM/GM) | 1.76 | 0.68 | 2.04 | 0.79 |
+| Leiden settings (tubes) | 1.82 | 0.58 | 1.95 | 0.63 |
+| Leiden settings, generic sinusoid 5–60° | 3.35 | 1.15 | 9.38 | 2.40 |
+| this project's settings (tubes, recovery 1.66 s) | 1.35 | 0.69 | 1.33 | 0.69 |
+
+Values are scan times for the same precision relative to the published train. One-at-a-time changes from the Leiden settings, all optimized for WM/GM (relative to this project's settings re-optimized): 1.75 as published; 1.10 with flips up to 90°; 1.72 with the recovery delay optimized (819 ms); and this project's settings with flips ≤ 60° cost 1.98. So the flip-angle limit, not the train length or the recovery delay, explains almost all of the difference for brain tissue at 50 mT. For the tubes, which include long T1 values (up to 1200 ms), long trains are 16% more efficient than the best 100-pulse train (9% with B1 estimated). The published train, designed for WM/GM, is 1.7× less efficient than a tube-optimized one on the tubes; this does not affect the scan kit, which tests accuracy rather than efficiency.
+
+A Monte Carlo check (400 noise realizations at equal scan time, matching to a 0.2% dictionary) gives standard deviations within about 7% of the CRB for all three trains tested, so the ranking holds for dictionary matching. Caveats: the Leiden train itself may differ from these stand-ins; the model is fully sampled, while the Leiden scan used 7.5–8.6× undersampling with matrix completion, and sequences optimized for the fully sampled CRB can be less robust to undersampling than conventional ones (Heesterbeek et al. 2023); a 60° block pulse of 200 µs and a 90° block pulse of 300 µs need the same peak B1 (about 20 µT), which may be the reason for the limit.
+
+## 14. Limitations
 
 Single-voxel model; ideal inversion pulse in the design study (the kit models a B1-scaled block inversion); slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR design comparisons across fields (SNR scaling added as a generic model in §11); interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; the scan kit has been tested in simulation only (§12); no scanner data yet.
 
@@ -128,5 +144,7 @@ Single-voxel model; ideal inversion pulse in the design study (the kit models a 
 - Campbell-Washburn AE, et al. Feasibility of MR fingerprinting using a high-performance 0.55T MRI system. *ISMRM* 2020, abstract 0868.
 - Stanisz GJ, et al. T1, T2 relaxation and magnetization transfer in tissue at 3T. *Magn Reson Med* 2005;54:507–512.
 - Layton KJ, et al. Pulseq: a rapid and hardware-independent pulse sequence prototyping framework. *Magn Reson Med* 2017;77:1544–1552.
+- Heesterbeek DGJ, Koolstra K, van Osch MJP, van Gijzen MB, Vos FM, Nagtegaal MA. Mitigating undersampling errors in MR fingerprinting by sequence optimization. *Magn Reson Med* 2023;89:2076–2087.
+- Sarracanie M. Fast quantitative low-field magnetic resonance imaging with OPTIMUM — optimized magnetic resonance fingerprinting using a stationary steady-state Cartesian approach and accelerated acquisition schedules. *Invest Radiol* 2022 (PMID 34669651).
 - Endres J, et al. Phase distribution graphs for fast, differentiable, and spatially encoded Bloch simulations of arbitrary MRI sequences. *Magn Reson Med* 2024;92:1189–1204.
 - O'Reilly T, Börnert P, Liu H, Webb A, Koolstra K. 3D magnetic resonance fingerprinting on a low-field 50 mT point-of-care system prototype: evaluation of muscle and lipid relaxation time mapping and comparison with standard techniques. *MAGMA* 2023;36:499–512.

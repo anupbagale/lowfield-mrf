@@ -19,7 +19,7 @@ from .phantom import brain_phantom, phantom_maps, simulate_and_match
 from .snr import relative_snr, local_exponent, scan_time_factor, voxel_edge_factor, equivalent_field
 from .hardware import Hardware, PROFILES, get_hardware
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 __all__ = ["TISSUES", "SOURCES", "CSF", "FIELDS", "field_tissues", "epg_fisp", "epg_periodic", "epg_segmented",
            "bloch_isochromats", "crb", "cost", "efficiency", "flips_from_ctrl", "sinusoidal_schedule",

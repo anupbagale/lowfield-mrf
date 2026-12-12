@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 — 2026-12-09
+
+### Added
+- **Comparison with the Leiden 50 mT MRF protocol** (O'Reilly et al., MAGMA 2023): notebook 10, `study/leiden_opt.py`, `study/leiden_compare.py`, `docs/figures/fig_leiden.png`, method.md §13. The Leiden flip angles are not published, so trains are optimized here under the Leiden settings (240 pulses, TR 12 ms, TE 6 ms, flips ≤ 60°, 0.5 s between trains) and compared with trains under this project's settings, all with the same model.
+- `optimize_periodic`: `trec_fixed=` (optimize the flips for a given recovery delay) and `segments=` (optimize with the carry-over model of v0.6).
+
+### Results
+- White/grey matter at 50 mT: the Leiden settings need 1.76× the scan time of this project's train for the same precision (2.04× with B1 estimated). The 60° limit explains almost all of it: with flips up to 90° the factor is 1.10×; this project's settings capped at 60° cost 1.98×; optimizing the recovery delay changes little (1.72×).
+- Six phantom tubes (T1 150–1200 ms): long trains win; the Leiden settings need 16% less time than the best 100-pulse train (9% with B1 estimated). A generic sinusoid under the Leiden settings costs 3.35× for WM/GM (9.4× with B1).
+- Monte Carlo matching at equal scan time reproduces the CRB within about 7%.
+- Caveats: the stand-in trains may differ from the real Leiden train, and the fully sampled model does not reward the robustness to undersampling that long trains can give.
+
+### Changed
+- Roadmap: the OPTIMUM comparison needs a balanced-SSFP signal model, which lfmrf does not have yet.
+
 ## 0.6.0 — 2026-12-08
 
 ### Added

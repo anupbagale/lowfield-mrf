@@ -85,6 +85,7 @@ lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom_tissues
 | [07 B1 estimation](notebooks/07_b1_estimation.ipynb) | Flip-angle (B1) errors, B1 dictionaries, and B1 together with the slice profile | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/07_b1_estimation.ipynb) |
 | [08 SNR vs field](notebooks/08_snr_vs_field.ipynb) | Realistic scan times and voxel sizes once the SNR difference between fields is included | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/08_snr_vs_field.ipynb) |
 | [09 Phantom scan kit](notebooks/09_phantom_scan_kit.ipynb) | The kit for a real phantom scan, and what a dry run with an independent simulator found | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/09_phantom_scan_kit.ipynb) |
+| [10 Leiden comparison](notebooks/10_leiden_comparison.ipynb) | How the settings of the published Leiden 50 mT MRF protocol compare with this project's | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/10_leiden_comparison.ipynb) |
 
 ## Results
 
@@ -108,6 +109,9 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 | Phantom T2 variation at 50 mT, same scan time: 50 mT design / 3 T design / sinusoidal | 4.5–5.0% / 5.4–6.4% / 14–16% |
 | Scan-kit dry run in MRzero, 6 tubes: MRF error vs truth, ideal / realistic (B1 0.9, B0 ±100 Hz, noise) | ≤ 0.4% / T1 ≤ 1.7%, T2 ≤ 1% (4.4% for the 1200/400 ms tube) |
 | Fingerprint difference from MRzero for the 1200 ms tube: Z0-only periodic model (v0.5) vs carry-over model (v0.6) | 4.1% vs 0.6% |
+| Scan time for equal WM/GM precision, train optimized under the Leiden 50 mT settings (240 × 12 ms, ≤ 60°) vs this project's | 1.76× (2.04× with B1 estimated) |
+| Same, with the Leiden settings but flips up to 90° | 1.10× |
+| Six phantom tubes (T1 150–1200 ms), each setting optimized for the tubes: Leiden settings vs this project's | 0.84× (Leiden settings better) |
 
 <p align="center">
 <img src="docs/figures/fig_schedules.png" width="420" alt="Optimized trains per field">
@@ -134,6 +138,10 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 **Getting ready for a phantom scan.** The scan kit (`lfmrf kit`, [docs/scan_kit.md](docs/scan_kit.md)) is about 20 minutes of scanning: the optimized MRF train with block pulses (and optionally sinc pulses), plus inversion-recovery and multi-echo spin-echo references, generated for the scanner's gradient and RF limits. To test it before asking anyone for scanner time, all four `.seq` files were simulated with MRzero, an independent open-source simulator, and analysed exactly as real data would be. This dry run found three problems, all fixed in v0.6: the segmented model ignored longitudinal magnetization carried from one train to the next (4% fingerprint error and 6% T1 bias for the 1200 ms tube; negligible for the study's brain designs, whose CRB changes by at most 2%), the block inversion pulse needed the same B1 scaling as the train, and the first inversion-recovery reference was biased when the flip angles were off. After the fixes, MRF recovers the phantom values within 0.4% without imperfections, and within 1.7% (T1) and 1% (T2, except 4.4% for the longest tube) with B1, B0 and noise errors (notebook 09). This is a simulation; the kit has not been run on a scanner yet.
 
 <p align="center"><img src="docs/figures/fig_dry_run.png" width="820" alt="Dry run of the phantom scan kit with MRzero"></p>
+
+**Comparison with the Leiden 50 mT protocol.** The closest published work is MR fingerprinting on a 50 mT Halbach scanner from Leiden (O'Reilly et al., *MAGMA* 2023): FISP like this project, but with 240 pulses of TR 12 ms, flips up to 60° and 0.5 s between trains. Their flip angles are not published, so notebook 10 compares the **settings**: trains optimized here under the Leiden settings against trains optimized under this project's, all evaluated with the same model. For white and grey matter the Leiden settings need 1.76× the scan time for the same precision, and almost all of that comes from the 60° limit: with flips up to 90° the gap shrinks to 1.10×, while capping this project's own train at 60° costs 1.98×. For the six phantom tubes, whose T1 reaches 1200 ms, it goes the other way: the long Leiden trains need 16% less time than the best short train. A Monte Carlo check with dictionary matching reproduces the CRB predictions within about 7%. The model is fully sampled; the Leiden scan was 3D with 7.5–8.6× undersampling, and robustness to undersampling is a reason for long trains that this comparison does not capture.
+
+<p align="center"><img src="docs/figures/fig_leiden.png" width="820" alt="Comparison with trains optimized under the Leiden 50 mT protocol settings"></p>
 
 The method and every assumption are described in [docs/method.md](docs/method.md).
 
@@ -169,6 +177,8 @@ python snr_study.py
 python analyze.py && python analyze2.py && python fig_segmented.py
 python carryover_check.py                                               # effect of the v0.6 model on the study
 python dry_run.py && python fig_dry_run.py                              # scan kit dry run (needs MRzeroCore, ~15 min)
+for c in leiden_brain leiden_tubes ours_brain ours_tubes N240_a90_brain N100_a60_brain N240_trec_brain; do python leiden_opt.py $c; done
+python leiden_compare.py                                                # Leiden comparison (~2.5 h of optimization in total)
 ```
 
 Precomputed results are already in `study/results/`, so the notebooks run in seconds.
@@ -180,7 +190,8 @@ Single-voxel signal model; ideal inversion in the design study (the scan kit mod
 ## Roadmap
 
 - [x] Compare against the published FISP-MRF schedule (Jiang et al. 2015) - notebook 05
-- [ ] Compare against low-field protocols (OPTIMUM, the 50 mT Leiden protocol)
+- [x] Compare with the settings of the 50 mT Leiden protocol - notebook 10 (their exact flip train is not public)
+- [ ] Compare with OPTIMUM (0.1 T, balanced SSFP): needs a bSSFP signal model first
 - [x] Slice-profile modelling for the sinc excitations - notebook 06
 - [x] B1 as a dictionary dimension - notebook 07
 - [x] SNR-vs-field model for realistic scan times and voxel sizes - notebook 08
