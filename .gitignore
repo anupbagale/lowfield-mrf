@@ -9,5 +9,9 @@ dist/
 venv/
 *.seq
 !study/results/*.seq
+!kit/**/*.seq
 lfmrf_design*
 ci_design*
+
+# open data downloaded by notebook 11 (not redistributed here)
+study/data/
