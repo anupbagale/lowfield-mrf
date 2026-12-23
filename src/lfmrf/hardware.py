@@ -45,6 +45,14 @@ PROFILES = {
         description=("Conservative, illustrative limits for a home-built 50 mT Halbach scanner: weak gradients "
                      "and a long coil ring-down. Not the specification of any particular system; replace "
                      "with your scanner's values.")),
+    "osi2one-48mT": Hardware(
+        "osi2one-48mT", B0=0.0485, max_grad=6.0, max_slew=25.0, rf_dead_time=20e-6, rf_ringdown_time=30e-6,
+        adc_dead_time=0.0,
+        description=("OSI2 ONE open-source reference system (PTB Berlin; Herthum & Schote 2026, "
+                     "doi:10.5281/zenodo.21807140): 48.5 mT, Nexus console running Pulseq. max_grad is "
+                     "conservative: coil efficiency 0.39-0.52 mT/m/A (calculated / console setting) times the 15 A amplifiers gives 5.9-7.8 mT/m; "
+                     "the published Pulseq files use a 14.8 mT/m system limit. Slew rate and RF timing are "
+                     "the values in the published sequence metadata.")),
 }
 
 

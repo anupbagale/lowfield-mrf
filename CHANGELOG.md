@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 — 2026-12-23
+
+### Added
+- **First real low-field data:** notebook 11 and `study/real_data_osi2.py` run the reference T1/T2 analysis on open raw data from the OSI² ONE reference system at 48.5 mT (CaliberMRI phantom; Herthum & Schote 2026, Zenodo doi:10.5281/zenodo.21807140, CC BY 4.0), on both the measured and the authors' simulated raw data. `docs/figures/fig_real_osi2.png`, method.md §14. The data are downloaded by the notebook and are not part of the repository.
+- `lfmrf.analysis.load_ismrmrd`: Cartesian 2D/3D ISMRMRD raw data to a `Scan`, with TIs or echo spacing from the Pulseq file; `read_seq_definitions`; `Scan.slice(z)` for 3D scans; `combine_coils` for 3D images.
+- `lfmrf.analysis.cpmg_signal` and `fit_t2_epg`: a CPMG extended-phase-graph model with refocusing error (B1) and a joint T2/B1 fit.
+- Hardware profile `osi2one-48mT` (48.5 mT, conservative 6 mT/m, 25 T/m/s, 20 µs RF dead time).
+- `tests/test_real_data.py` (6 tests); `h5py` added to the `kit` and `dev` extras.
+
+### Results
+- Simulated data: T1 and T2 inclusions differ from nominal by 2.5% and 2.2% on average (at most 5%); maps agree with the authors' maps of the same data (r = 1.00).
+- Measured T2: map agrees with the authors' map of the same raw data (r = 0.94, median ratio 0.99); inclusions #2-#5 within 5 ms of the published values; #1 reads 67 ms vs 59 ms published (vial about 4 pixels across).
+- Measured T1: #1 and #4 agree with the published values; #2, #3 and #5 read 10-25% low. Through-plane partial volume (12.5 mm partitions) is one possible cause, but the published values come from the same data and are closer, so it cannot be the whole story; why the published values from the same data are closer is not resolved.
+
 ## 0.7.0 — 2026-12-09
 
 ### Added

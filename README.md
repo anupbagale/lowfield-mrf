@@ -28,6 +28,7 @@ Low-field MRI is cheap, portable and could bring MRI to places that have none. M
 - **B1 estimation:** B1 dictionaries (`lf.b1_dictionary`) estimate the transmit-field scale with T1 and T2, and `lf.refine` does a least-squares-like local fit of (T1, T2[, B1]) under any model.
 - **SNR vs field:** a coil + body noise model (`lf.relative_snr`) turns matched-SNR design results into scan-time and voxel-size factors between field strengths.
 - **Phantom scan kit:** `lfmrf kit` writes a ready-to-run 20-minute phantom protocol for a given scanner (MRF with block or sinc pulses, plus inversion-recovery and multi-echo spin-echo references) with hardware profiles for weak home-built gradients, and `lfmrf.analysis` turns the raw data into T1/T2 values per tube. See [docs/scan_kit.md](docs/scan_kit.md).
+- **Real raw data:** `lfmrf.analysis.load_ismrmrd` reconstructs Cartesian 2D/3D ISMRMRD raw data using the Pulseq file's definitions, and `fit_t2_epg` fits multi-echo data with a CPMG extended-phase-graph model that includes B1. Checked on open 48.5 mT data from the OSI² ONE reference system (notebook 11), which also has a hardware profile (`osi2one-48mT`).
 - **Dry run with an independent simulator:** `lfmrf.simulate` runs the kit's `.seq` files through [MRzero](https://github.com/MRsources/MRzero-Core) on a digital tube phantom, so the whole chain from sequence file to T1/T2 is checked by code that shares nothing with lfmrf.
 
 ## Installation
@@ -86,6 +87,7 @@ lfmrf design --t1 275 327 --t2 102 102 --n 150 --amax 120 --out custom_tissues
 | [08 SNR vs field](notebooks/08_snr_vs_field.ipynb) | Realistic scan times and voxel sizes once the SNR difference between fields is included | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/08_snr_vs_field.ipynb) |
 | [09 Phantom scan kit](notebooks/09_phantom_scan_kit.ipynb) | The kit for a real phantom scan, and what a dry run with an independent simulator found | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/09_phantom_scan_kit.ipynb) |
 | [10 Leiden comparison](notebooks/10_leiden_comparison.ipynb) | How the settings of the published Leiden 50 mT MRF protocol compare with this project's | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/10_leiden_comparison.ipynb) |
+| [11 Real 48.5 mT data](notebooks/11_real_data_osi2one.ipynb) | The analysis code on measured raw data from an open-source low-field scanner, compared with the phantom's certified values and the authors' results | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anupbagale/lowfield-mrf/blob/main/notebooks/11_real_data_osi2one.ipynb) |
 
 ## Results
 
@@ -143,6 +145,10 @@ All results come from `study/` and are reproduced by notebook 02. They are compa
 
 <p align="center"><img src="docs/figures/fig_leiden.png" width="820" alt="Comparison with trains optimized under the Leiden 50 mT protocol settings"></p>
 
+**First real low-field data.** Notebook 11 runs the reference T1/T2 analysis on measured raw data from a real 48.5 mT scanner: the open-source OSI² ONE reference system, scanning the CaliberMRI low-field phantom (open data from Herthum & Schote 2026, [doi:10.5281/zenodo.21807140](https://doi.org/10.5281/zenodo.21807140), CC BY 4.0). `lfmrf` reconstructs the raw ISMRMRD data, fits the maps, and finds the vials by registering the phantom's digital twin to the images. On the authors' simulated raw data its values for the five T1 and five T2 inclusions differ from the nominal values by 2.5% and 2.2% on average. On the measured T2 scan its map agrees with the authors' own map of the same raw data (r = 0.94 over all pixels, most of them background; r = 0.99 and median ratio 1.03 over the 95 vial pixels), and four of the five T2 inclusions are within 5 ms of the published values. Measured T1 agrees for two inclusions but reads 10-25% low for the other three. Those vials sit across two 12.5 mm partitions, so through-plane partial volume with the surrounding fluid (T1 about 150 ms) is one possible cause. The published values from the same data are closer to nominal, and that difference is not resolved yet.
+
+<p align="center"><img src="docs/figures/fig_real_osi2.png" width="820" alt="lfmrf analysis of open 48.5 mT data from the OSI2 ONE reference system"></p>
+
 The method and every assumption are described in [docs/method.md](docs/method.md).
 
 ## Validation
@@ -159,7 +165,8 @@ The method and every assumption are described in [docs/method.md](docs/method.md
 - the SNR model follows B0^1.75 below its crossover field and B0 above it, and its scan-time and voxel conversions are exact;
 - the optimizer beats a constant train, the SAR cap holds, the Pulseq export passes PyPulseq's timing check, and the CLI runs;
 - the scan kit's sequences pass the timing check on both hardware profiles, the segmented model converges and reduces to the periodic one, and the analysis recovers T1, T2 and B1 from synthetic raw data (also with readout oversampling);
-- if MRzero is installed, a small MRF sequence simulated with it agrees with the EPG model within 2%.
+- if MRzero is installed, a small MRF sequence simulated with it agrees with the EPG model within 2%;
+- ISMRMRD raw data written in random acquisition order with readout oversampling and discarded samples load back to the original images, Pulseq definitions are parsed, and the CPMG EPG model reduces to an exponential for perfect refocusing and recovers T2 and B1 when it is not.
 
 ## Reproducing the study
 
@@ -179,13 +186,14 @@ python carryover_check.py                                               # effect
 python dry_run.py && python fig_dry_run.py                              # scan kit dry run (needs MRzeroCore, ~15 min)
 for c in leiden_brain leiden_tubes ours_brain ours_tubes N240_a90_brain N100_a60_brain N240_trec_brain; do python leiden_opt.py $c; done
 python leiden_compare.py                                                # Leiden comparison (~2.5 h of optimization in total)
+python real_data_osi2.py                                                # real 48.5 mT data (download first: see notebook 11)
 ```
 
 Precomputed results are already in `study/results/`, so the notebooks run in seconds.
 
 ## Limitations
 
-Single-voxel signal model; ideal inversion in the design study (the scan kit models a B1-scaled block inversion); the segmented design results use the Z0-only steady-state model of v0.5 (the v0.6 correction changes their CRB by at most 2%); no B0 or undersampling effects (the Cartesian segmented protocol is fully sampled). The slice profile is modelled through the effective flip angle at each position (rotation axis and through-slice phase are not), and the main cross-field results assume an ideal slice (see Slice profiles above). Cross-field design comparisons assume matched SNR; notebook 08 adds an SNR-vs-field scaling model (same coil geometry and bandwidth), which gives order-of-magnitude, not system-specific, numbers. The 0.1 T relaxation times are interpolated and the 1.5/3 T values are in vitro. The Pulseq protocol passes timing checks and a dry run with an independent simulator, but has **not yet been run on a scanner**. If you have a low-field system and would like to try the [scan kit](docs/scan_kit.md), please open an issue.
+Single-voxel signal model; ideal inversion in the design study (the scan kit models a B1-scaled block inversion); the segmented design results use the Z0-only steady-state model of v0.5 (the v0.6 correction changes their CRB by at most 2%); no B0 or undersampling effects (the Cartesian segmented protocol is fully sampled). The slice profile is modelled through the effective flip angle at each position (rotation axis and through-slice phase are not), and the main cross-field results assume an ideal slice (see Slice profiles above). Cross-field design comparisons assume matched SNR; notebook 08 adds an SNR-vs-field scaling model (same coil geometry and bandwidth), which gives order-of-magnitude, not system-specific, numbers. The 0.1 T relaxation times are interpolated and the 1.5/3 T values are in vitro. The Pulseq protocol passes timing checks and a dry run with an independent simulator, but has **not yet been run on a scanner**. The reference T1/T2 analysis has been run on real 48.5 mT data from another group (notebook 11), not on data from the kit. If you have a low-field system and would like to try the [scan kit](docs/scan_kit.md), please open an issue.
 
 ## Roadmap
 
@@ -196,7 +204,8 @@ Single-voxel signal model; ideal inversion in the design study (the scan kit mod
 - [x] B1 as a dictionary dimension - notebook 07
 - [x] SNR-vs-field model for realistic scan times and voxel sizes - notebook 08
 - [x] Phantom scan kit, checked with an independent simulator (MRzero) - notebook 09
-- [ ] Phantom scan on a low-field system (the kit is ready: [docs/scan_kit.md](docs/scan_kit.md))
+- [x] Real low-field data: the reference T1/T2 analysis on open 48.5 mT data (OSI² ONE) - notebook 11
+- [ ] Phantom scan on a low-field system (the kit is ready: [docs/scan_kit.md](docs/scan_kit.md); `osi2one-48mT` profile added)
 
 ## Related project
 
@@ -214,7 +223,7 @@ GitHub's "Cite this repository" button gives the same reference in APA and BibTe
 
 ## Acknowledgements
 
-The tissue relaxation times come from O'Reilly & Webb (MRM 2022), Campbell-Washburn et al. (ISMRM 2020) and Stanisz et al. (MRM 2005). The CRB-optimization approach follows Zhao et al. (IEEE TMI 2019) and Lee et al. (MRM 2019). The EPG formalism follows Weigel (JMRI 2015). Sequences are written with [PyPulseq](https://github.com/imr-framework/pypulseq). The Jiang et al. (2015) flip-angle and TR lists are taken from [OpenMRF](https://github.com/OpenMRF/core-matlab) (MIT License; see `src/lfmrf/data/LICENSE-OpenMRF`), a related open-source Pulseq framework for MRF.
+The tissue relaxation times come from O'Reilly & Webb (MRM 2022), Campbell-Washburn et al. (ISMRM 2020) and Stanisz et al. (MRM 2005). The CRB-optimization approach follows Zhao et al. (IEEE TMI 2019) and Lee et al. (MRM 2019). The EPG formalism follows Weigel (JMRI 2015). Sequences are written with [PyPulseq](https://github.com/imr-framework/pypulseq). The Jiang et al. (2015) flip-angle and TR lists are taken from [OpenMRF](https://github.com/OpenMRF/core-matlab) (MIT License; see `src/lfmrf/data/LICENSE-OpenMRF`), a related open-source Pulseq framework for MRF. The real low-field data in notebook 11 are from Herthum & Schote, *OSI²ONE Low-field MRI Reference System Data* (Zenodo 2026, doi:10.5281/zenodo.21807140, CC BY 4.0); they are downloaded by the notebook, not redistributed here.
 
 ## License
 

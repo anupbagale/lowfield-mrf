@@ -10,7 +10,7 @@ issue or write to the author; the scan data and results would be credited to you
 
 ## Contents
 
-Ready-made kits are in [`kit/default/`](../kit/default) and [`kit/halbach-50mT/`](../kit/halbach-50mT).
+Ready-made kits are in [`kit/default/`](../kit/default), [`kit/halbach-50mT/`](../kit/halbach-50mT) and [`kit/osi2one-48mT/`](../kit/osi2one-48mT).
 
 | File | Purpose | Time |
 | --- | --- | --- |
@@ -34,8 +34,9 @@ Home-built low-field systems differ a lot, so the kit is generated for a set of 
 | --- | --- | --- | --- | --- |
 | `default` | 50 mT | 15 mT/m | 20 T/m/s | 100 / 30 us |
 | `halbach-50mT` | 50 mT | 5 mT/m | 10 T/m/s | 100 / 100 us |
+| `osi2one-48mT` | 48.5 mT | 6 mT/m | 25 T/m/s | 20 / 30 us |
 
-`halbach-50mT` is a deliberately conservative example, **not the specification of any real scanner**.
+`halbach-50mT` is a deliberately conservative example, **not the specification of any real scanner**. `osi2one-48mT` follows the published OSI² ONE reference system (PTB Berlin; data and sequence metadata at doi:10.5281/zenodo.21807140), whose Nexus console runs Pulseq; its gradient limit is set conservatively from the coil efficiency and the 15 A amplifiers, below the 14.8 mT/m system limit in the published sequence files. Its sinc variant needs a 2.2 ms pulse and a 10.5 ms TR. Notebook 11 runs this project's reference T1/T2 analysis on that system's open data.
 Please regenerate the kit with your own numbers:
 
 ```bash

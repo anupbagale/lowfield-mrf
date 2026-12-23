@@ -115,7 +115,7 @@ def main(argv=None):
     d.add_argument("--out", default="lfmrf_design", help="output file prefix")
     d.set_defaults(func=_design)
     k = sub.add_parser("kit", help="write the phantom scan kit (.seq + .json files) for a scanner")
-    k.add_argument("--hardware", default="default", help="profile name: default or halbach-50mT")
+    k.add_argument("--hardware", default="default", help="profile name: default, halbach-50mT or osi2one-48mT")
     k.add_argument("--b0", type=float, help="field strength in T")
     k.add_argument("--max-grad", type=float, help="max gradient, mT/m")
     k.add_argument("--max-slew", type=float, help="max slew rate, T/m/s")

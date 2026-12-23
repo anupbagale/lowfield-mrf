@@ -128,9 +128,31 @@ Values are scan times for the same precision relative to the published train. On
 
 A Monte Carlo check (400 noise realizations at equal scan time, matching to a 0.2% dictionary) gives standard deviations within about 7% of the CRB for all three trains tested, so the ranking holds for dictionary matching. Caveats: the Leiden train itself may differ from these stand-ins; the model is fully sampled, while the Leiden scan used 7.5–8.6× undersampling with matrix completion, and sequences optimized for the fully sampled CRB can be less robust to undersampling than conventional ones (Heesterbeek et al. 2023); a 60° block pulse of 200 µs and a 90° block pulse of 300 µs need the same peak B1 (about 20 µT), which may be the reason for the limit.
 
-## 14. Limitations
+## 14. Real 48.5 mT data (OSI² ONE)
 
-Single-voxel model; ideal inversion pulse in the design study (the kit models a B1-scaled block inversion); slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR design comparisons across fields (SNR scaling added as a generic model in §11); interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; the scan kit has been tested in simulation only (§12); no scanner data yet.
+**Data.** Herthum & Schote (Zenodo 2026, doi:10.5281/zenodo.21807140, CC BY 4.0; paper arXiv:2608.19062): raw ISMRMRD data and Pulseq files from the OSI² ONE open-source reference system (B0 48.47 mT, single receive coil) of the CaliberMRI low-field phantom, plus the phantom's digital twin (nominal T1, T2 and PD per vial, 1 mm grid) and simulated raw data of the same sequences with the twin as object. Used here: a 3D inversion-recovery TSE (6 TIs 50-600 ms, TR 2 s, ETL 8, 58 × 58 × 16, 200 mm FOV, 12.5 mm partitions) and a 3D CPMG multi-echo spin echo (14 echoes, 13 ms spacing, TR 1.25 s, 44 × 44 × 10, 20 mm partitions).
+
+**Reconstruction.** `load_ismrmrd` sorts each acquisition by its encode-step and contrast labels, removes the discarded samples and the 2× readout oversampling, and Fourier transforms; inversion times and the echo spacing come from the Pulseq `[DEFINITIONS]`. The inversion-centre to excitation time is TI + 4.1 ms in this sequence; a constant offset only changes B in S = A + B·exp(−TI/T1), so T1 is unaffected.
+
+**Fits.** T1: the three-parameter IR fit of §12 on the phase-corrected complex signal. T2: the mono-exponential fit of §12 (first echo skipped), and `fit_t2_epg`, a CPMG EPG model (90° about x, refocusing about y, refocusing angle 180°·B1, T1 fixed at 1000 ms) fitted on a T2 × B1 grid. For refocusing near 180°, angles 180°(1−δ) and 180°(1+δ) give the same echo magnitudes, so B1 is only defined up to that reflection and the default grid takes B1 ≤ 1.
+
+**Finding the vials.** The distortion at 48 mT is large (1602 ppm over 200 mm without shimming), so the twin is registered in four steps: (1) geometry, by correlating the measured image with the twin's PD map (vial walls are dark) over transpose, rotation, scale and shift; (2) vial identity, because the layout is nearly four-fold symmetric: among the best geometric candidates the one whose per-vial medians rank like the nominal values (Spearman) is kept; (3) an affine transform fitted by matching the twin's simulated images at every TI or TE to the measured images; (4) a per-vial shift of up to 2 pixels. The vial ROI is a 6 mm-radius disc (vials are 20 mm across); a vial's value is the median of the pixel fits in it. 4 and 8 mm ROIs are reported as a sensitivity check.
+
+**Results.** Simulated data: mean absolute error 2.5% for the T1 inclusions and 2.2% for the T2 inclusions (at most 5%), against 2.7% and 1.7% reported by the authors for their own analysis; pixel maps agree with the authors' maps of the same simulated data (r = 1.00 for both). Measured data:
+
+| Inclusion | T1 nominal | T1 lfmrf | T1 published | T2 nominal | T2 lfmrf | T2 EPG (B1) | T2 published |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| #1 | 240 | 241 | 250 ± 13 | 50 | 67 | 76 (1.00) | 59 ± 5 |
+| #2 | 240 | 224 | 251 ± 11 | 71 | 84 | 82 (0.94) | 80 ± 3 |
+| #3 | 343 | 264 | 338 ± 19 | 100 | 110 | 109 (0.85) | 110 ± 4 |
+| #4 | 343 | 309 | 327 ± 26 | 137 | 147 | 144 (0.83) | 148 ± 4 |
+| #5 | 275 | 247 | 273 ± 22 | 200 | 210 | 200 (0.96) | 205 ± 5 |
+
+(ms; published: mean ± SD over voxels, MRpro dictionary matching. Which of the two 343 ms inclusions the paper calls #3 is not stated; they are listed here in order of nominal T2.) The lfmrf T2 map agrees with the authors' T2 map of the same raw data pixel by pixel (r = 0.94, median ratio 0.99, values clipped by their fit excluded; 91% of these pixels are the fluid around the vials, and over the 95 vial pixels r = 0.99, median ratio 1.03); within the lfmrf ROIs their map gives 58, 83, 112, 151 and 203 ms, so the ROIs are on the right vials and the remaining differences come from the fits. For #1 the vial is about 4 pixels across and the value depends on the ROI (63/67/67 ms for 4/6/8 mm). The EPG fit does not remove the T2 overestimate. Measured T1 is close for #1 and #4 and 10-25% low for #2, #3 and #5. The inclusions appear in partitions 8 and 9, both with intermediate T1, while partitions 6, 7 and 10 read 140-160 ms (the surrounding fluid), which suggests through-plane partial volume as one possible cause. A two-compartment fit with six TIs was too poorly conditioned to test this. The published T1 values come from the same raw data and are closer to nominal, so partial volume alone does not explain the difference; the reason has not been found. The vial-finding method was refined in several steps while looking at the results, and the T1 values move by up to about 10% with the ROI size (4-8 mm), so they should be read with that uncertainty. The authors' measured T1 map (DICOM) could not be decoded, so a pixel comparison was not possible.
+
+## 15. Limitations
+
+Single-voxel model; ideal inversion pulse in the design study (the kit models a B1-scaled block inversion); slice profile modelled through the effective flip angle only; no B0 or undersampling effects; matched-SNR design comparisons across fields (SNR scaling added as a generic model in §11); interpolated 0.1 T and in vitro 1.5/3 T tissue values; optimizer tolerance of a few percent; the generic sinusoidal reference is not a specific published schedule; the scan kit has been tested in simulation only (§12); real scanner data so far only for the reference T1/T2 analysis, from another group's system and protocol (§14).
 
 ## References
 
